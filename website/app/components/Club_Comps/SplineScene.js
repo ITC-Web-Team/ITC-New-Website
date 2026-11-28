@@ -5,10 +5,6 @@ import Spline from '@/app/components/OptimizedSpline';
 import SplineViewerFrame from '@/app/components/SplineViewerFrame';
 import { isSplineViewerUrl } from '@/lib/splinePreload';
 
-// Width / height the club scenes are framed for. On narrower windows the scene
-// zooms out (or is boxed) so the model and club name are never cut off at the sides.
-const CLUB_SCENE_ASPECT = 2.3;
-
 export default function SplineScene({ scene, isVisible }) {
   const containerRef = useRef(null);
   const [loaded, setLoaded] = useState(false);
@@ -61,7 +57,6 @@ export default function SplineScene({ scene, isVisible }) {
         ) : (
           <Spline
             scene={scene}
-            fitAspect={CLUB_SCENE_ASPECT}
             onLoad={handleLoad}
             style={{ width: '100%', height: '100%', transform: 'scale(1.02)', transformOrigin: '50% 50%', pointerEvents: 'auto' }}
           />
