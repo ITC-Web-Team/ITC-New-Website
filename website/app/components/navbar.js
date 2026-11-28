@@ -2,22 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
-
-  // Once the page scrolls, fade in a band behind the logo and menu so they stay
-  // pinned on a solid top bar instead of floating over the content below.
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   const links = [
     { label: "Home", href: "/" },
@@ -31,13 +21,6 @@ export default function Navbar() {
   ];
 
   return (
-    <>
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none fixed inset-x-0 top-0 z-40 h-32 bg-[linear-gradient(180deg,rgba(9,5,18,0.97)_0%,rgba(9,5,18,0.9)_55%,rgba(9,5,18,0)_100%)] transition-opacity duration-300 ${
-        scrolled ? "opacity-100" : "opacity-0"
-      }`}
-    />
     <header className="fixed inset-x-5 top-5 z-50 sm:inset-x-8 sm:top-6">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
 
@@ -125,6 +108,5 @@ export default function Navbar() {
 
       </div>
     </header>
-    </>
   );
 }
