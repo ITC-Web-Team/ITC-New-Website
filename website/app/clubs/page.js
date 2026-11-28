@@ -18,14 +18,15 @@ import Chemetl from '../components/Club_Comps/Chemetl';
 import Quant from '../components/Club_Comps/Quant';
 import { fetchBodies, getBodyLink } from '@/lib/api';
 import { preloadSplineScenes } from '@/lib/splinePreload';
+import { SectionHeader, LoadingState, EmptyState, BodyCard } from '../components/ui';
 
 const CLUB_SPLINE = {
   Intro: 'https://prod.spline.design/2vNrWv1hlkDFdsiW/scene.splinecode',
   Krittika: 'https://prod.spline.design/vhWTM0J5b9R4G5Dn/scene.splinecode',
   WNCC: 'https://prod.spline.design/BI-mcBhItOMri26t/scene.splinecode',
   WnCC: 'https://prod.spline.design/BI-mcBhItOMri26t/scene.splinecode',
-  MnP: 'https://prod.spline.design/chkiXDhlBLZHp4QI/scene.splinecode',
-  Mnp: 'https://prod.spline.design/chkiXDhlBLZHp4QI/scene.splinecode',
+  MnP: 'https://prod.spline.design/xmriJwzNGyh9YIXi/scene.splinecode',
+  Mnp: 'https://prod.spline.design/xmriJwzNGyh9YIXi/scene.splinecode',
   CSEC: 'https://prod.spline.design/PUgW0zr7D6hSOTbL/scene.splinecode',
   Csec: 'https://prod.spline.design/PUgW0zr7D6hSOTbL/scene.splinecode',
   BioX: 'https://prod.spline.design/BPQWXGJSsM-eExXQ/scene.splinecode',
@@ -234,8 +235,6 @@ export default function ClubsPage() {
     <main className="relative overflow-x-hidden bg-black text-white">
       <Navbar />
 
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_top,rgba(168,85,247,0.16),transparent_32%),radial-gradient(circle_at_bottom_right,rgba(59,130,246,0.08),transparent_30%)]" />
-
       {/* Horizontal club carousel */}
       <section
         className="relative w-full overflow-hidden"
@@ -275,47 +274,12 @@ export default function ClubsPage() {
           })}
         </div>
 
-        {/* Previous button */}
-        <button
-          type="button"
-          onClick={previousClub}
-          disabled={activeIndex === 0}
-          aria-label="Previous club"
-          className="absolute left-3 top-1/2 z-40 -translate-y-1/2 rounded-full border border-white/20 bg-black/60 p-3 text-white backdrop-blur-md transition hover:bg-purple-600 disabled:cursor-not-allowed disabled:opacity-30 sm:left-6"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
+        {/* Edge zones: a thin bar marks each side; hovering anywhere along the
+            edge reveals the arrow, and the whole strip is clickable. */}
+        <EdgeNav side="left" label="Previous club" onClick={previousClub} disabled={activeIndex === 0} />
+        <EdgeNav side="right" label="Next club" onClick={nextClub} disabled={activeIndex === totalClubs - 1} />
 
-        {/* Next button */}
-        <button
-          type="button"
-          onClick={nextClub}
-          disabled={activeIndex === totalClubs - 1}
-          aria-label="Next club"
-          className="absolute right-3 top-1/2 z-40 -translate-y-1/2 rounded-full border border-white/20 bg-black/60 p-3 text-white backdrop-blur-md transition hover:bg-purple-600 disabled:cursor-not-allowed disabled:opacity-30 sm:right-6"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-
-        {/* Slide indicator */}
+        {/* Slide indicator with position counter */}
         <div className="absolute bottom-5 left-1/2 z-40 flex max-w-[85%] -translate-x-1/2 items-center justify-center gap-2">
           {clubs.map((club, index) => (
             <button
@@ -326,87 +290,85 @@ export default function ClubsPage() {
               aria-current={index === activeIndex ? 'step' : undefined}
               className={`h-2 rounded-full transition-all duration-300 ${
                 index === activeIndex
-                  ? 'w-7 bg-purple-400'
-                  : 'w-2 bg-white/40 hover:bg-white/80'
+                  ? 'w-6 bg-white'
+                  : 'w-2 bg-white/35 hover:bg-white/70'
               }`}
             />
           ))}
-        </div>
-
-        {/* Current slide name and position */}
-        <div className="absolute right-5 top-5 z-40 rounded-full border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white/80 backdrop-blur-md">
-          {activeIndex + 1} / {totalClubs}
+          <span className="ml-2 text-xs tabular-nums text-violet-100/70">
+            {activeIndex + 1} / {totalClubs}
+          </span>
         </div>
       </section>
 
       {/* All clubs together, loaded from the backend */}
-      <section className="relative z-10 mx-auto max-w-7xl space-y-12 bg-black px-4 py-24 sm:px-6 lg:px-10">
-        <div className="space-y-4 text-center">
-          <h2 className="bg-gradient-to-r from-white via-purple-100 to-purple-400 bg-clip-text text-4xl font-black tracking-tight text-transparent sm:text-6xl">
-            All Clubs
-          </h2>
-          <p className="mx-auto max-w-2xl text-slate-300/80">
-            Browse every club at a glance.
-          </p>
-          <div className="mx-auto h-px w-28 bg-gradient-to-r from-transparent via-purple-500/50 to-transparent" />
+      <section className="relative z-10 bg-black">
+        <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10">
+          <SectionHeader
+            title="All clubs"
+            description="Every club under the Institute Technical Council, at a glance."
+          />
+
+          {clubsLoading && <LoadingState label="Loading clubs" />}
+
+          {!clubsLoading && allClubs.length === 0 && <EmptyState>No clubs found.</EmptyState>}
+
+          {allClubs.length > 0 && (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {allClubs.map((body) => (
+                <BodyCard key={body.id} body={body} link={getBodyLink(body)} />
+              ))}
+            </div>
+          )}
         </div>
-
-        {clubsLoading && (
-          <div className="flex flex-col items-center gap-4 py-12">
-            <div className="h-12 w-12 animate-spin rounded-full border-2 border-purple-500/30 border-t-purple-400" />
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">
-              Loading Clubs...
-            </p>
-          </div>
-        )}
-
-        {!clubsLoading && allClubs.length === 0 && (
-          <p className="text-center text-slate-400">No clubs found.</p>
-        )}
-
-        {allClubs.length > 0 && (
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-3">
-            {allClubs.map((body) => {
-              const link = getBodyLink(body);
-              const Card = link ? 'a' : 'div';
-              return (
-              <Card
-                key={body.id}
-                {...(link ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className={`group relative flex ${link ? 'cursor-pointer' : 'cursor-default'} flex-col justify-between overflow-hidden rounded-[2rem] border border-white/12 bg-[linear-gradient(180deg,rgba(14,18,32,0.7),rgba(10,12,22,0.4))] p-8 shadow-[0_30px_100px_rgba(0,0,0,0.5)] backdrop-blur-2xl transition-all duration-500 hover:-translate-y-2 hover:border-purple-400/40 hover:shadow-[0_30px_100px_rgba(168,85,247,0.25)]`}
-              >
-                <div>
-                  <div className="mb-6 flex items-center gap-5">
-                    <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl border-2 border-white/15 bg-black/50 shadow-xl transition-all duration-500 group-hover:scale-105 group-hover:border-purple-400/50">
-                      {body.logo && (
-                        <img
-                          src={body.logo}
-                          alt={`${body.name} Logo`}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        />
-                      )}
-                    </div>
-                    <h3 className="text-2xl font-bold leading-snug text-white transition-colors group-hover:text-purple-200">
-                      {body.name}
-                    </h3>
-                  </div>
-                  <p className="mb-8 line-clamp-3 text-sm leading-relaxed text-slate-300/85">
-                    {body.short_description}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs font-bold uppercase tracking-[0.25em] text-purple-400 transition-colors group-hover:text-purple-300">
-                  <span>{link ? 'Explore Club' : 'Link coming soon'}</span>
-                  <span aria-hidden="true">→</span>
-                </div>
-              </Card>
-              );
-            })}
-          </div>
-        )}
       </section>
 
       <Footer />
     </main>
+  );
+}
+
+function EdgeNav({ side, label, onClick, disabled }) {
+  const left = side === 'left';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={`group/edge absolute bottom-16 top-0 z-40 flex w-24 items-center disabled:pointer-events-none disabled:opacity-0 sm:w-28 ${
+        left ? 'left-0 justify-start pl-4' : 'right-0 justify-end pr-4'
+      }`}
+    >
+      {/* Soft gradient that fades in along the edge on hover */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/edge:opacity-100 group-focus-visible/edge:opacity-100 ${
+          left
+            ? 'bg-gradient-to-r from-violet-950/60 via-violet-950/20 to-transparent'
+            : 'bg-gradient-to-l from-violet-950/60 via-violet-950/20 to-transparent'
+        }`}
+      />
+
+      {/* Always-visible vertical marker on the edge */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-1/2 h-16 w-1 -translate-y-1/2 rounded-full bg-violet-200/45 transition-all duration-300 group-hover/edge:h-24 group-hover/edge:bg-violet-300/70 ${
+          left ? 'left-2' : 'right-2'
+        }`}
+      />
+
+      {/* Arrow slides out from the edge on hover */}
+      <span
+        aria-hidden="true"
+        className={`relative flex h-12 w-12 items-center justify-center rounded-full border border-violet-300/30 bg-[#110a1f]/80 text-white opacity-0 backdrop-blur-md transition-all duration-300 group-hover/edge:translate-x-0 group-hover/edge:opacity-100 group-focus-visible/edge:translate-x-0 group-focus-visible/edge:opacity-100 [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100 ${
+          left ? '-translate-x-3' : 'translate-x-3'
+        }`}
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d={left ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
+        </svg>
+      </span>
+    </button>
   );
 }

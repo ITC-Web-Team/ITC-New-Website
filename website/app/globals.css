@@ -1,5 +1,5 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
 
 @theme inline {
   --color-background: var(--background);
@@ -49,4 +49,43 @@ h1, h2, h3, h4, h5, h6 {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #3b3b4f;
+}
+
+/* ── Shared UI primitives ─────────────────────────────────────────────────
+   One restrained card / button / label style used across every page, so the
+   site reads as one design instead of a pile of glows and gradients. */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-violet-400/20 bg-[linear-gradient(155deg,rgba(76,29,149,0.34)_0%,rgba(24,12,44,0.88)_45%,rgba(14,8,26,0.92)_100%)] shadow-[inset_0_1px_0_rgba(196,181,253,0.06)] transition-colors duration-200;
+  }
+
+  .card-link {
+    @apply hover:border-violet-400/50 hover:shadow-[inset_0_1px_0_rgba(196,181,253,0.12),0_12px_40px_-12px_rgba(91,33,182,0.45)];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-full bg-violet-600 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-violet-500;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-full border border-violet-400/30 px-5 py-2.5 text-sm font-medium text-violet-100 transition-colors duration-200 hover:border-violet-400/60 hover:bg-violet-500/10 hover:text-white;
+  }
+
+  .icon-btn {
+    @apply flex h-9 w-9 items-center justify-center rounded-full border border-violet-300/15 text-violet-200/75 transition-colors duration-200 hover:border-violet-400/50 hover:bg-violet-500/15 hover:text-white;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-violet-300/15 bg-violet-500/[0.06] px-2 py-1 text-xs text-violet-100/80;
+  }
+}
+
+select option {
+  background-color: #0f0a1a;
+  color: #f0f0f5;
+}
+
+@keyframes scroll-hint {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
 }
