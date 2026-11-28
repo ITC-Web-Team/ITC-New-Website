@@ -314,7 +314,7 @@ export default function ClubsPage() {
           </svg>
         </button>
 
-        {/* Slide indicator */}
+        {/* Slide indicator with position counter */}
         <div className="absolute bottom-5 left-1/2 z-40 flex max-w-[85%] -translate-x-1/2 items-center justify-center gap-2">
           {clubs.map((club, index) => (
             <button
@@ -330,11 +330,9 @@ export default function ClubsPage() {
               }`}
             />
           ))}
-        </div>
-
-        {/* Current slide name and position */}
-        <div className="absolute right-5 top-5 z-40 rounded-full border border-white/10 bg-black/60 px-3 py-1.5 text-xs tabular-nums text-violet-100/75 backdrop-blur-md">
-          {activeIndex + 1} / {totalClubs}
+          <span className="ml-2 text-xs tabular-nums text-violet-100/70">
+            {activeIndex + 1} / {totalClubs}
+          </span>
         </div>
       </section>
 
