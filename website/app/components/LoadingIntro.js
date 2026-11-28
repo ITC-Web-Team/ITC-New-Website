@@ -263,17 +263,30 @@ function Character({ custom, frame, charging }) {
       />
     );
   }
-  return <Sprite frame={frame} bulbLit={charging} />;
+  // All poses are stacked and crossfaded, so pose changes glide instead of snapping.
+  return (
+    <div className="relative" style={{ width: COLS * PX, height: ROWS * PX }}>
+      {Object.keys(FRAMES).map((name) => (
+        <div
+          key={name}
+          className="absolute inset-0 transition-opacity duration-300 ease-out"
+          style={{ opacity: name === frame ? 1 : 0 }}
+        >
+          <Sprite frame={name} bulbLit={charging} />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // ── Sequence ────────────────────────────────────────────────────────────────
 const TIMELINE = [
   ['appear', 0],
-  ['raise', 1000],
-  ['charge', 1350],
-  ['burst', 2350],
-  ['fade', 4100],
-  ['done', 4800],
+  ['raise', 1100],
+  ['charge', 1600],
+  ['burst', 2700],
+  ['fade', 4500],
+  ['done', 5400],
 ];
 
 export default function LoadingIntro() {
@@ -323,25 +336,22 @@ export default function LoadingIntro() {
       role="status"
       aria-label="Loading the Institute Technical Council website"
       onClick={skip}
-      className={`intro-root fixed inset-0 z-[9000] cursor-pointer overflow-hidden bg-[#07040d] transition-opacity duration-700 ease-out ${
+      className={`intro-root fixed inset-0 z-[9000] cursor-pointer overflow-hidden bg-[#07040d] transition-opacity duration-[900ms] ease-in-out ${
         stage === 'fade' ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
-      {/* Soft purple glow behind the mascot */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(109,40,217,0.22),transparent_45%)]" />
-
       {/* The void: starry purple space that bursts out from the raised hand */}
       <div
         className="intro-void absolute inset-0"
         style={{
-          clipPath: bursting ? 'circle(150vmax at 50% 46%)' : 'circle(0px at 50% 46%)',
+          clipPath: bursting ? 'circle(150vmax at 50% 50%)' : 'circle(0px at 50% 50%)',
         }}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,#2e1065_0%,#1a0b3a_35%,#0b0618_70%,#05030a_100%)]" />
-        <div className="intro-nebula absolute inset-[-20%] bg-[radial-gradient(circle_at_30%_35%,rgba(167,139,250,0.28),transparent_35%),radial-gradient(circle_at_72%_60%,rgba(217,70,239,0.18),transparent_38%),radial-gradient(circle_at_55%_80%,rgba(59,130,246,0.14),transparent_40%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,#150a2b_0%,#0c0619_40%,#07040d_75%,#050309_100%)]" />
+        <div className="intro-nebula absolute inset-[-20%] opacity-40 bg-[radial-gradient(circle_at_30%_35%,rgba(167,139,250,0.28),transparent_35%),radial-gradient(circle_at_72%_60%,rgba(217,70,239,0.18),transparent_38%),radial-gradient(circle_at_55%_80%,rgba(59,130,246,0.14),transparent_40%)]" />
         {bursting && <Starfield />}
-        <div className="intro-ring absolute left-1/2 top-[46%] h-[60vmin] w-[60vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/20" />
-        <div className="intro-ring intro-ring-2 absolute left-1/2 top-[46%] h-[90vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/10" />
+        <div className="intro-ring absolute left-1/2 top-1/2 h-[60vmin] w-[60vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/20" />
+        <div className="intro-ring intro-ring-2 absolute left-1/2 top-1/2 h-[90vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/10" />
 
         {/* ITC logo glows in the middle of the void */}
         <img
@@ -354,82 +364,57 @@ export default function LoadingIntro() {
         />
       </div>
 
-      {/* Character floating above a dark water surface, with its reflection */}
+      {/* Character, centred on screen, floating above calm dark water */}
       <div
-        className={`absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
-          bursting ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
+        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-700 ease-out ${
+          bursting ? 'scale-90 opacity-0' : 'scale-100 opacity-100'
         }`}
       >
         <div className={stage === 'appear' ? 'intro-pop' : ''}>
-          {/* Character (floats up and down) */}
-          <div className={`relative flex justify-center ${charging && !bursting ? 'intro-shake' : 'intro-float'}`}>
+          {/* Character (floats gently; pulses softly while charging) */}
+          <div className={`relative flex justify-center ${charging && !bursting ? 'intro-pulse' : 'intro-float'}`}>
             {!customSprite && (
               <span
-                className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
+                className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/50 blur-xl transition-opacity duration-500 ${
                   charging ? 'opacity-100' : 'opacity-0'
                 }`}
               />
             )}
             <span
-              className={`pointer-events-none absolute rounded-full blur-2xl transition-opacity duration-300 ${
+              className={`pointer-events-none absolute rounded-full blur-2xl transition-opacity duration-500 ${
                 customSprite
-                  ? 'left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 bg-violet-400/60'
+                  ? 'left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 bg-violet-400/50'
                   : '-left-3 top-3 h-14 w-14 bg-violet-300 blur-lg'
               } ${charging ? 'intro-charge opacity-100' : 'opacity-0'}`}
             />
             <Character custom={customSprite} frame={frame} charging={charging} />
           </div>
 
-          {/* Water surface */}
-          <div className="relative mt-6 flex justify-center">
-            <div className="absolute left-1/2 top-0 z-10 h-px w-[min(70vw,34rem)] -translate-x-1/2 bg-gradient-to-r from-transparent via-violet-200/60 to-transparent" />
-            <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-[min(80vw,40rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.22),transparent_70%)]" />
-            {/* Ripples spreading out under the character */}
-            <span className="intro-ripple absolute left-1/2 top-0 z-10 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-200/45" />
-            <span className="intro-ripple intro-ripple-2 absolute left-1/2 top-0 z-10 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-200/30" />
-
-            {/* Reflection: mirrored, rippled by an animated wave filter, tinted
-                violet and fading with depth */}
+          {/* Water line and a calm, still reflection below (absolutely placed so
+              the character itself stays centred) */}
+          <div className="absolute left-1/2 top-full mt-6 flex -translate-x-1/2 justify-center">
+            <div className="absolute left-1/2 top-0 h-px w-[min(70vw,34rem)] -translate-x-1/2 bg-gradient-to-r from-transparent via-violet-200/30 to-transparent" />
             <div
               aria-hidden="true"
-              className="pointer-events-none relative opacity-55"
+              className="pointer-events-none relative opacity-20"
               style={{
-                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.95), rgba(0,0,0,0.35) 45%, transparent 80%)',
-                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.95), rgba(0,0,0,0.35) 45%, transparent 80%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 65%)',
+                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 65%)',
               }}
             >
               <div className={charging && !bursting ? '' : 'intro-float-mirror'}>
-                <div style={{ transform: 'scaleY(-1)', filter: 'url(#intro-water)' }}>
+                <div style={{ transform: 'scaleY(-1)', filter: 'blur(0.5px)' }}>
                   <Character custom={customSprite} frame={frame} charging={charging} />
                 </div>
               </div>
-              {/* Light streaks gliding across the water */}
-              <span className="intro-shimmer absolute left-[18%] top-[14%] h-[2px] w-12 bg-violet-100/50" />
-              <span className="intro-shimmer intro-shimmer-2 absolute left-[52%] top-[30%] h-[2px] w-16 bg-violet-100/40" />
-              <span className="intro-shimmer intro-shimmer-3 absolute left-[30%] top-[48%] h-[2px] w-10 bg-violet-100/30" />
             </div>
-
-            {/* Wave filter used by the reflection */}
-            <svg width="0" height="0" className="absolute" aria-hidden="true">
-              <filter id="intro-water" x="-10%" y="-10%" width="120%" height="120%">
-                <feTurbulence type="turbulence" baseFrequency="0.008 0.14" numOctaves="1" seed="3" result="waves">
-                  <animate attributeName="baseFrequency" dur="4s" values="0.008 0.14;0.011 0.18;0.008 0.14" repeatCount="indefinite" />
-                </feTurbulence>
-                <feDisplacementMap in="SourceGraphic" in2="waves" scale="7" xChannelSelector="R" yChannelSelector="B" result="rippled" />
-                <feColorMatrix
-                  in="rippled"
-                  type="matrix"
-                  values="0.55 0 0 0 0.10  0 0.45 0 0 0.04  0 0 0.8 0 0.20  0 0 0 1 0"
-                />
-              </filter>
-            </svg>
           </div>
         </div>
       </div>
 
       {/* Flash when the void bursts out */}
       <div
-        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(221,214,254,0.9),rgba(139,92,246,0.35)_35%,transparent_70%)] ${bursting ? 'intro-flash' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(221,214,254,0.45),rgba(139,92,246,0.15)_35%,transparent_65%)] ${bursting ? 'intro-flash' : 'opacity-0'}`}
       />
 
       <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs text-violet-200/45">
