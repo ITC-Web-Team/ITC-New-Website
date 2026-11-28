@@ -15,10 +15,18 @@ const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-const DOT_COLORS = [
-  'bg-purple-400', 'bg-blue-400', 'bg-cyan-400', 'bg-pink-400',
-  'bg-emerald-400', 'bg-amber-400', 'bg-rose-400', 'bg-indigo-400',
-  'bg-teal-400', 'bg-fuchsia-400',
+// Ten clearly different hues, none of them purple so they don't blend into the
+// page theme. Clubs 11-20 reuse the hues as hollow rings, so every club stays
+// distinguishable even when there are more clubs than colours.
+const DOT_FILLS = [
+  'bg-red-500', 'bg-orange-400', 'bg-yellow-300', 'bg-lime-400', 'bg-emerald-500',
+  'bg-cyan-300', 'bg-blue-500', 'bg-pink-500', 'bg-stone-100', 'bg-amber-700',
+];
+const DOT_RINGS = [
+  'border-2 border-red-500', 'border-2 border-orange-400', 'border-2 border-yellow-300',
+  'border-2 border-lime-400', 'border-2 border-emerald-500', 'border-2 border-cyan-300',
+  'border-2 border-blue-500', 'border-2 border-pink-500', 'border-2 border-stone-100',
+  'border-2 border-amber-700',
 ];
 
 // "2026-05-15" -> local Date (avoids timezone shifts from new Date(string)).
@@ -63,7 +71,11 @@ export default function EventsPage() {
     () => ['All', ...Array.from(new Set(events.flatMap((e) => e.clubs))).sort()],
     [events]
   );
-  const colorFor = (name) => DOT_COLORS[Math.max(0, clubs.indexOf(name) - 1) % DOT_COLORS.length];
+  const colorFor = (name) => {
+    const i = Math.max(0, clubs.indexOf(name) - 1);
+    const set = Math.floor(i / DOT_FILLS.length) % 2 === 0 ? DOT_FILLS : DOT_RINGS;
+    return set[i % DOT_FILLS.length];
+  };
 
   const filtered = useMemo(
     () => (club === 'All' ? events : events.filter((e) => e.clubs.includes(club))),
@@ -124,7 +136,7 @@ export default function EventsPage() {
       <div className="mt-3 flex flex-wrap gap-1.5">
         {e.clubs.map((c) => (
           <span key={c} className="chip">
-            <span className={`h-1.5 w-1.5 rounded-full ${colorFor(c)}`} />
+            <span className={`h-2.5 w-2.5 rounded-full ${colorFor(c)}`} />
             {c}
           </span>
         ))}
@@ -166,7 +178,7 @@ export default function EventsPage() {
                 {name !== 'All' && (
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 shrink-0 rounded-full ${colorFor(name)} ${club === name ? 'ring-2 ring-white/80' : ''}`}
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorFor(name)} ${club === name ? 'ring-2 ring-white/80' : ''}`}
                   />
                 )}
                 {name}
@@ -232,9 +244,9 @@ export default function EventsPage() {
                         {date.getDate()}
                       </span>
                       {list.length > 0 && (
-                        <span className="flex flex-wrap items-center justify-center gap-0.5 sm:justify-start">
+                        <span className="flex flex-wrap items-center justify-center gap-1 sm:justify-start">
                           {list.slice(0, 4).map((e) => (
-                            <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${colorFor(e.clubs[0])}`} />
+                            <span key={e.id} className={`h-2.5 w-2.5 rounded-full ${colorFor(e.clubs[0])}`} />
                           ))}
                           {list.length > 4 && <span className="text-[9px] text-violet-200/55">+{list.length - 4}</span>}
                         </span>
