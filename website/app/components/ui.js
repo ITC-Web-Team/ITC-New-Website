@@ -44,7 +44,7 @@ export function PageIntro({ title, description, scrollLabel, targetId, children 
 
   return (
     <div className="flex min-h-[calc(100svh-9rem)] flex-col pb-10">
-      <header className="flex max-w-4xl flex-1 flex-col justify-center py-10">
+      <header className="flex max-w-4xl flex-1 flex-col">
         <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl xl:text-8xl">
           {title}
         </h1>
