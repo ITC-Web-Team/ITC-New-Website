@@ -140,3 +140,29 @@ select option {
   50% { transform: scale(1.08) rotate(4deg); }
 }
 .intro-nebula { animation: intro-drift 8s ease-in-out infinite; }
+
+/* Floating above water */
+@keyframes intro-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.intro-float { animation: intro-float 2.4s ease-in-out infinite; }
+/* The reflection moves the opposite way, so the gap to the water breathes */
+@keyframes intro-float-mirror {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
+}
+.intro-float-mirror { animation: intro-float-mirror 2.4s ease-in-out infinite; }
+
+@keyframes intro-wobble {
+  0%, 100% { transform: scaleX(1) skewX(0deg); }
+  50% { transform: scaleX(1.03) skewX(-1.5deg); }
+}
+.intro-reflection { animation: intro-wobble 1.8s ease-in-out infinite; }
+
+@keyframes intro-ripple {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+.intro-ripple { animation: intro-ripple 2.4s ease-out infinite; }
+.intro-ripple-2 { animation-delay: 1.2s; }

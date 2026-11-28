@@ -214,20 +214,56 @@ function Starfield() {
 }
 
 // ── Custom sprite slot ─────────────────────────────────────────────────────
-// Drop your own sprite image at public/intro-sprite.png (transparent PNG works
-// best) and the intro shows it instead of the built-in robot, with the same
-// pop-in, bob, charge aura and starfield burst. Without the file, the robot is used.
-const CUSTOM_SPRITE_SRC = '/intro-sprite.png';
+// Optional artwork you supply (transparent PNGs work best). The intro checks,
+// in order:
+//   public/intro/frame-1.png + public/intro/frame-2.png  → idle frame, then pose frame
+//   public/intro-sprite.png                              → one still image
+// Without any of these files, the built-in robot is used.
+const FRAME_SOURCES = ['/intro/frame-1.png', '/intro/frame-2.png'];
+const SINGLE_SOURCE = '/intro-sprite.png';
 
-function useCustomSprite() {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
+function probe(src) {
+  return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => setAvailable(img.naturalWidth > 0);
-    img.onerror = () => setAvailable(false);
-    img.src = CUSTOM_SPRITE_SRC;
+    img.onload = () => resolve(img.naturalWidth > 0);
+    img.onerror = () => resolve(false);
+    img.src = src;
+  });
+}
+
+/** Returns null (use robot), or { idle, pose } image URLs. */
+function useCustomSprite() {
+  const [sprite, setSprite] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [f1, f2] = await Promise.all(FRAME_SOURCES.map(probe));
+      if (cancelled) return;
+      if (f1 && f2) return setSprite({ idle: FRAME_SOURCES[0], pose: FRAME_SOURCES[1] });
+      if (await probe(SINGLE_SOURCE)) {
+        if (!cancelled) setSprite({ idle: SINGLE_SOURCE, pose: SINGLE_SOURCE });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
-  return available;
+  return sprite;
+}
+
+/** The character itself: custom artwork if provided, otherwise the robot. */
+function Character({ custom, frame, charging }) {
+  if (custom) {
+    return (
+      <img
+        src={frame === 'idle' ? custom.idle : custom.pose}
+        alt=""
+        className="relative block h-64 w-auto max-w-[70vw] object-contain"
+        style={{ imageRendering: 'pixelated' }}
+      />
+    );
+  }
+  return <Sprite frame={frame} bulbLit={charging} />;
 }
 
 // ── Sequence ────────────────────────────────────────────────────────────────
@@ -258,7 +294,7 @@ export default function LoadingIntro() {
 
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setStage('fade');
+      timers.current.push(setTimeout(() => setStage('fade'), 0));
       timers.current.push(setTimeout(() => setStage('done'), 500));
       return clearTimers;
     }
@@ -318,51 +354,57 @@ export default function LoadingIntro() {
         />
       </div>
 
-      {/* Mascot */}
+      {/* Character floating above a dark water surface, with its reflection */}
       <div
-        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
+        className={`absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
           bursting ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
         }`}
       >
-        <div className={`relative ${stage === 'appear' ? 'intro-pop' : ''} ${charging && !bursting ? 'intro-shake' : 'intro-bob'}`}>
-          {customSprite ? (
-            <>
-              {/* Charge aura behind the custom sprite */}
+        <div className={stage === 'appear' ? 'intro-pop' : ''}>
+          {/* Character (floats up and down) */}
+          <div className={`relative flex justify-center ${charging && !bursting ? 'intro-shake' : 'intro-float'}`}>
+            {!customSprite && (
               <span
-                className={`pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400/60 blur-3xl transition-opacity duration-300 ${
-                  charging ? 'intro-charge opacity-100' : 'opacity-0'
+                className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
+                  charging ? 'opacity-100' : 'opacity-0'
                 }`}
               />
-              <img
-                src={CUSTOM_SPRITE_SRC}
-                alt=""
-                className={`relative h-64 w-auto max-w-[70vw] object-contain transition-transform duration-300 ${
-                  frame === 'idle' ? '' : 'scale-105 -rotate-2'
-                }`}
-                style={{ imageRendering: 'pixelated' }}
-              />
-            </>
-          ) : (
-            <>
-          {/* Antenna bulb glow */}
-          <span
-            className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
-              charging ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-          {/* Hand charge glow (raised hand is at the top-left of the sprite) */}
-          <span
-            className={`pointer-events-none absolute -left-3 top-3 h-14 w-14 rounded-full bg-violet-300 blur-lg transition-opacity duration-300 ${
-              charging ? 'intro-charge opacity-100' : 'opacity-0'
-            }`}
-          />
-          <Sprite frame={frame} bulbLit={charging} />
-            </>
-          )}
-        </div>
+            )}
+            <span
+              className={`pointer-events-none absolute rounded-full blur-2xl transition-opacity duration-300 ${
+                customSprite
+                  ? 'left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 bg-violet-400/60'
+                  : '-left-3 top-3 h-14 w-14 bg-violet-300 blur-lg'
+              } ${charging ? 'intro-charge opacity-100' : 'opacity-0'}`}
+            />
+            <Character custom={customSprite} frame={frame} charging={charging} />
+          </div>
 
-        {/* Shadow */}
-        <div className="mx-auto mt-3 h-2 w-28 rounded-full bg-black/50 blur-sm" />
+          {/* Water surface */}
+          <div className="relative mt-10 flex justify-center">
+            <div className="absolute left-1/2 top-0 h-px w-[min(70vw,34rem)] -translate-x-1/2 bg-gradient-to-r from-transparent via-violet-300/40 to-transparent" />
+            <div className="pointer-events-none absolute left-1/2 top-0 h-24 w-[min(80vw,40rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_70%)]" />
+            {/* Ripples spreading out under the character */}
+            <span className="intro-ripple absolute left-1/2 top-0 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-300/40" />
+            <span className="intro-ripple intro-ripple-2 absolute left-1/2 top-0 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-300/30" />
+
+            {/* Reflection: mirrored, faded and gently wobbling */}
+            <div
+              aria-hidden="true"
+              className="intro-reflection pointer-events-none relative opacity-30"
+              style={{
+                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 70%)',
+                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 70%)',
+              }}
+            >
+              <div className={charging && !bursting ? '' : 'intro-float-mirror'}>
+                <div style={{ transform: 'scaleY(-1)', filter: 'blur(0.6px) saturate(1.2)' }}>
+                  <Character custom={customSprite} frame={frame} charging={charging} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Flash when the void bursts out */}
