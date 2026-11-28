@@ -213,6 +213,23 @@ function Starfield() {
   return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
 
+// ── Custom sprite slot ─────────────────────────────────────────────────────
+// Drop your own sprite image at public/intro-sprite.png (transparent PNG works
+// best) and the intro shows it instead of the built-in robot, with the same
+// pop-in, bob, charge aura and starfield burst. Without the file, the robot is used.
+const CUSTOM_SPRITE_SRC = '/intro-sprite.png';
+
+function useCustomSprite() {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setAvailable(img.naturalWidth > 0);
+    img.onerror = () => setAvailable(false);
+    img.src = CUSTOM_SPRITE_SRC;
+  }, []);
+  return available;
+}
+
 // ── Sequence ────────────────────────────────────────────────────────────────
 const TIMELINE = [
   ['appear', 0],
@@ -226,6 +243,7 @@ const TIMELINE = [
 export default function LoadingIntro() {
   const [stage, setStage] = useState('appear');
   const timers = useRef([]);
+  const customSprite = useCustomSprite();
 
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
@@ -307,6 +325,25 @@ export default function LoadingIntro() {
         }`}
       >
         <div className={`relative ${stage === 'appear' ? 'intro-pop' : ''} ${charging && !bursting ? 'intro-shake' : 'intro-bob'}`}>
+          {customSprite ? (
+            <>
+              {/* Charge aura behind the custom sprite */}
+              <span
+                className={`pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400/60 blur-3xl transition-opacity duration-300 ${
+                  charging ? 'intro-charge opacity-100' : 'opacity-0'
+                }`}
+              />
+              <img
+                src={CUSTOM_SPRITE_SRC}
+                alt=""
+                className={`relative h-64 w-auto max-w-[70vw] object-contain transition-transform duration-300 ${
+                  frame === 'idle' ? '' : 'scale-105 -rotate-2'
+                }`}
+                style={{ imageRendering: 'pixelated' }}
+              />
+            </>
+          ) : (
+            <>
           {/* Antenna bulb glow */}
           <span
             className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
@@ -320,6 +357,8 @@ export default function LoadingIntro() {
             }`}
           />
           <Sprite frame={frame} bulbLit={charging} />
+            </>
+          )}
         </div>
 
         {/* Shadow */}
