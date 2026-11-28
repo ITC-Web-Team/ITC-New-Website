@@ -155,3 +155,11 @@ select option {
 
 
 
+
+/* Flickering thruster flame on the intro robot */
+@keyframes intro-flicker {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.intro-flame-a { animation: intro-flicker 0.18s steps(1) infinite; }
+.intro-flame-b { animation: intro-flicker 0.18s steps(1) infinite reverse; }

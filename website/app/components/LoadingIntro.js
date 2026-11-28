@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Loading intro shown once per full page load.
  *
- *  1. "appear"  – the ITC bulb-bot pops in and bobs.
+ *  1. "appear"  – the ITC robot (CRT head, bulb antenna, ITC chest screen) floats in.
  *  2. "raise"   – it lifts its arm.
- *  3. "charge"  – hand and antenna bulb charge with light.
+ *  3. "charge"  – claw, antenna bulb and ITC chest screen charge with light.
  *  4. "burst"   – a purple starfield bursts out from the hand and fills the screen,
  *                 the ITC logo glows in the middle.
  *  5. "fade"    – the whole overlay fades away to reveal the site.
@@ -16,126 +16,196 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * motion get a short fade only.
  */
 
-// ── Sprite ──────────────────────────────────────────────────────────────────
-// Original pixel-art mascot: a little robot whose antenna is the ITC lightbulb.
-const PALETTE = {
-  K: '#140b24', // outline
-  P: '#6d28d9', // body
-  p: '#4c1d95', // body shade
-  L: '#c4b5fd', // lavender panel
-  S: '#1a0f2e', // visor
-  E: '#e9d5ff', // eyes
-  M: '#a78bfa', // mouth
-  G: '#a1a1aa', // metal
-  B: '#facc15', // bulb (unlit)
-  W: '#ffffff',
+// ── Robot ───────────────────────────────────────────────────────────────────
+// Original pixel-art robot: a CRT-monitor head with scanlines, mismatched neon
+// eyes and a zig-zag grin, a lightning-bolt antenna topped with the ITC
+// lightbulb, exposed neon wires, claw arms, a chest screen that spells ITC, and
+// a hover thruster with a flickering flame. The sprite is rasterised from simple
+// shapes onto a 40x48 grid; every shape gets a one-pixel outline.
+const COLS = 40;
+const ROWS = 48;
+const PX = 5; // on-screen size of one sprite pixel
+
+const RC = {
+  outline: '#1a1030',
+  shell: '#7c3aed',
+  shellHi: '#c4b5fd',
+  shellMid: '#a78bfa',
+  shellShade: '#4c1d95',
+  metal: '#a1a1b5',
+  metalHi: '#e4e4ee',
+  metalDark: '#5b5b73',
+  screen: '#0b0618',
+  scan: '#160d2c',
+  cyan: '#67e8f9',
+  magenta: '#f0abfc',
+  white: '#ffffff',
+  bulb: '#fde047',
+  bulbLit: '#fffbe6',
+  itc: '#a78bfa',
+  itcLit: '#f5f3ff',
 };
 
-// 18 columns x 21 rows. '.' is transparent.
-const HEAD_TOP = [
-  '........BB........',
-  '.......BBBB.......',
-  '........GG........',
-  '...KKKKKKKKKKKK...',
-  '..KLLLLLLLLLLLLK..',
-  '..KLSSSSSSSSSSLK..',
-];
-const EYES_OPEN = '..KLSEESSSSEESLK..';
-const EYES_FOCUS = '..KLSSSSSSSSSSLK..';
-const EYES_FOCUS_LINE = '..KLEEESSSSEEELK..';
+const ellipse = (cx, cy, rx, ry) => (x, y) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+const box = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const anyOf = (...tests) => (x, y) => tests.some((t) => t(x, y));
 
-function head(focused) {
-  return [
-    ...HEAD_TOP,
-    focused ? EYES_FOCUS_LINE : EYES_OPEN,
-    focused ? EYES_FOCUS : EYES_OPEN,
-    '..KLSSSSMMSSSSLK..',
-    '..KLLLLLLLLLLLLK..',
-    '...KKKKKKKKKKKK...',
-  ];
+// 3x5 pixel letters for the chest screen.
+const GLYPHS = {
+  I: ['###', '.#.', '.#.', '.#.', '###'],
+  T: ['###', '.#.', '.#.', '.#.', '.#.'],
+  C: ['###', '#..', '#..', '#..', '###'],
+};
+
+function buildRobot(frame, lit) {
+  const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  const draw = (test, color, outline = true) => {
+    const cells = [];
+    for (let y = 0; y < ROWS; y += 1) for (let x = 0; x < COLS; x += 1) if (test(x, y)) cells.push([x, y]);
+    const inShape = new Set(cells.map(([x, y]) => y * COLS + x));
+    if (outline) {
+      for (const [x, y] of cells) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && !inShape.has(ny * COLS + nx)) grid[ny][nx] = RC.outline;
+        }
+      }
+    }
+    for (const [x, y] of cells) grid[y][x] = typeof color === 'function' ? color(x, y) : color;
+  };
+  const dot = (x, y, c) => { if (x >= 0 && y >= 0 && x < COLS && y < ROWS) grid[y][x] = c; };
+  const shellShade = (x0, y0, x1, y1) => (x, y) => {
+    if (y <= y0 + 1 || x <= x0 + 1) return RC.shellHi;
+    if (y >= y1 - 1 || x >= x1 - 1) return RC.shellShade;
+    return (x + y) % 9 === 0 ? RC.shellMid : RC.shell;
+  };
+
+  // Hover thruster (the flame is a separate flickering layer)
+  draw(box(15, 41, 24, 42), (x) => (x <= 16 ? RC.metalHi : x >= 23 ? RC.metalDark : RC.metal));
+  draw(box(17, 43, 22, 43), RC.metalDark);
+
+  // Torso with a chest screen that spells ITC
+  draw((x, y) => box(10, 29, 29, 40)(x, y) && !((x === 10 || x === 29) && (y === 29 || y === 40)), shellShade(10, 29, 29, 40));
+  draw(box(13, 31, 26, 37), (x, y) => (y % 2 ? RC.scan : RC.screen), false);
+  ['I', 'T', 'C'].forEach((ch, i) => {
+    GLYPHS[ch].forEach((row, gy) => {
+      [...row].forEach((px, gx) => { if (px === '#') dot(14 + i * 4 + gx, 32 + gy, lit ? RC.itcLit : RC.itc); });
+    });
+  });
+  for (let x = 14; x <= 25; x += 2) dot(x, 39, RC.shellShade); // vent
+
+  // Shoulder pads with rivets
+  draw(ellipse(9.5, 31, 2.8, 2.6), RC.shellMid);
+  draw(ellipse(30.5, 31, 2.8, 2.6), RC.shellMid);
+  dot(9, 31, RC.metalHi);
+  dot(30, 31, RC.metalHi);
+
+  // Right claw arm (always down)
+  draw(box(31, 33, 33, 37), (x) => (x === 33 ? RC.metalDark : RC.metal));
+  draw(anyOf(box(30, 38, 34, 38), box(30, 39, 30, 40), box(34, 39, 34, 40)), RC.metalDark);
+  // Left claw arm for idle / raise
+  if (frame === 'idle') {
+    draw(box(6, 33, 8, 37), (x) => (x === 6 ? RC.metalDark : RC.metal));
+    draw(anyOf(box(5, 38, 9, 38), box(5, 39, 5, 40), box(9, 39, 9, 40)), RC.metalDark);
+  } else if (frame === 'raise') {
+    draw(box(2, 31, 8, 33), (x, y) => (y === 33 ? RC.metalDark : RC.metal));
+    draw(anyOf(box(1, 30, 1, 34), box(0, 30, 0, 30), box(0, 34, 0, 34)), RC.metalDark);
+  }
+
+  // Accordion neck
+  draw(box(16, 27, 23, 28), (x, y) => (y === 27 ? RC.metalHi : RC.metalDark));
+
+  // Exposed neon wires from head to shoulders
+  [[11, 27], [10, 28], [9, 29]].forEach(([x, y]) => dot(x, y, RC.magenta));
+  [[28, 27], [29, 28], [30, 29]].forEach(([x, y]) => dot(x, y, RC.cyan));
+
+  // Ears: radar dish on the left, spiky aerial on the right
+  draw(ellipse(4.5, 17.5, 2.2, 3.2), (x) => (x <= 3 ? RC.metalHi : RC.metal));
+  draw(box(33, 16, 34, 20), RC.metal);
+  draw(anyOf(box(35, 14, 35, 15), box(36, 12, 36, 13)), RC.magenta);
+
+  // CRT head
+  draw((x, y) => box(7, 10, 32, 26)(x, y) && !((x <= 8 || x >= 31) && (y === 10 || y === 26)), shellShade(7, 10, 32, 26));
+  [[9, 12], [30, 12], [9, 24], [30, 24]].forEach(([x, y]) => dot(x, y, RC.metalHi));
+  draw(box(10, 13, 29, 23), (x, y) => (y % 2 ? RC.scan : RC.screen), false);
+
+  // Mismatched neon eyes
+  draw((x, y) => ellipse(15, 17.5, 3.4, 3.4)(x, y) && !ellipse(15, 17.5, 1.8, 1.8)(x, y), RC.cyan, false);
+  dot(14, 16, RC.white); dot(15, 17, RC.white);
+  draw(ellipse(25, 17, 2.1, 2.1), RC.magenta, false);
+  dot(25, 16, RC.white);
+  if (frame === 'pose') { dot(11, 14, RC.white); dot(12, 14, RC.white); }
+
+  // Zig-zag grin (wider when he snaps)
+  const [m0, m1] = frame === 'pose' ? [16, 27] : [18, 26];
+  for (let x = m0; x <= m1; x += 1) dot(x, 21 + (x % 2), RC.magenta);
+
+  // Lightning-bolt antenna with the ITC lightbulb on top
+  [[20, 9], [19, 8], [20, 7]].forEach(([x, y]) => dot(x, y, RC.metalHi));
+  draw(box(19, 5, 20, 6), (x, y) => (y === 5 ? RC.metal : RC.metalDark));
+  draw(ellipse(20, 2.6, 2.4, 2.4), (x, y) => (x <= 18 && y <= 2 ? RC.white : lit ? RC.bulbLit : RC.bulb));
+
+  // Raised claw for the snap, in front of the head
+  if (frame === 'pose') {
+    draw(box(3, 12, 5, 30), (x) => (x === 3 ? RC.metalDark : RC.metal));
+    draw(anyOf(box(2, 11, 6, 11), box(2, 9, 2, 10), box(6, 9, 6, 10)), RC.metalDark);
+  }
+
+  return grid;
 }
 
-const LEGS = [
-  '....KPPPKKPPPK....',
-  '....KGGGK.KGGGK...',
-  '....KKKKK.KKKKK...',
-];
+function PixelRobot({ frame, lit }) {
+  const rects = useMemo(() => {
+    const out = [];
+    buildRobot(frame, lit).forEach((row, y) => {
+      let x = 0;
+      while (x < COLS) {
+        const c = row[x];
+        if (!c) { x += 1; continue; }
+        let end = x;
+        while (end + 1 < COLS && row[end + 1] === c) end += 1;
+        out.push(<rect key={`${x}-${y}`} x={x} y={y} width={end - x + 1.02} height={1.02} fill={c} />);
+        x = end + 1;
+      }
+    });
+    return out;
+  }, [frame, lit]);
 
-// Arms down.
-const FRAME_IDLE = [
-  ...head(false),
-  '.......KGGK.......',
-  '...KKKKKKKKKKKK...',
-  '..KPPPPPPPPPPPPK..',
-  '..KPpPPPLLPPPpPK..',
-  '..KPpPLLLLLLPpPK..',
-  '..KPpPPPLLPPPpPK..',
-  '..KGKPPPPPPPPKGK..',
-  ...LEGS,
-];
-
-// Left arm lifted out to the side.
-const FRAME_RAISE = [
-  ...head(false),
-  '.......KGGK.......',
-  'GG.KKKKKKKKKKKK...',
-  'GKPPPPPPPPPPPPPK..',
-  '..KPpPPPLLPPPpPK..',
-  '...KpPLLLLLLPpPK..',
-  '...KpPPPLLPPPpPK..',
-  '...KPPPPPPPPPKGK..',
-  ...LEGS,
-];
-
-// Left arm raised high beside the head, hand up for the snap.
-const FRAME_POSE = (() => {
-  const rows = [...head(true)];
-  // Arm up the left side of the head, hand at the top.
-  rows[2] = 'GG......GG........';
-  rows[3] = 'GGKKKKKKKKKKKKK...'.slice(0, 2) + rows[3].slice(2);
-  for (let r = 4; r <= 10; r += 1) rows[r] = 'KP' + rows[r].slice(2);
-  return [
-    ...rows,
-    'KP.....KGGK.......',
-    'KPKKKKKKKKKKKKK...',
-    '.KPPPPPPPPPPPPPK..',
-    '..KPpPPPLLPPPpPK..',
-    '...KpPLLLLLLPpPK..',
-    '...KpPPPLLPPPpPK..',
-    '...KPPPPPPPPPKGK..',
-    ...LEGS,
-  ];
-})();
-
-const FRAMES = { idle: FRAME_IDLE, raise: FRAME_RAISE, pose: FRAME_POSE };
-const COLS = 18;
-const ROWS = FRAME_IDLE.length;
-const PX = 12; // size of one sprite pixel on screen
-
-function Sprite({ frame, bulbLit }) {
-  const rows = FRAMES[frame];
-  const rects = [];
-  rows.forEach((row, y) => {
-    for (let x = 0; x < COLS; x += 1) {
-      const c = row[x];
-      if (!c || c === '.') continue;
-      let fill = PALETTE[c];
-      if (c === 'B' && bulbLit) fill = '#fff7c2';
-      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />);
-    }
-  });
   return (
-    <svg
-      width={COLS * PX}
-      height={ROWS * PX}
-      viewBox={`0 0 ${COLS} ${ROWS}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
+    <svg width={COLS * PX} height={ROWS * PX} viewBox={`0 0 ${COLS} ${ROWS}`} shapeRendering="crispEdges" aria-hidden="true" style={{ overflow: 'visible' }}>
+      {/* Neon glow from the eyes and chest screen */}
+      <circle cx="15" cy="17.5" r="5" fill="#67e8f9" opacity="0.18" style={{ filter: 'blur(1.5px)' }} />
+      <circle cx="25" cy="17" r="3.5" fill="#f0abfc" opacity="0.18" style={{ filter: 'blur(1.5px)' }} />
+      {lit && (
+        <>
+          <circle cx="20" cy="2.6" r="6" fill="#fde68a" opacity="0.45" style={{ filter: 'blur(2px)' }} />
+          <circle cx="20" cy="34" r="7" fill="#c4b5fd" opacity="0.35" style={{ filter: 'blur(2px)' }} />
+          {frame === 'pose' && (
+            <circle cx="4" cy="9" r="5" fill="#ddd6fe" className="intro-charge" style={{ filter: 'blur(1.6px)', transformBox: 'fill-box', transformOrigin: 'center' }} />
+          )}
+        </>
+      )}
       {rects}
+      {/* Flickering thruster flame: two shapes alternate */}
+      <g className="intro-flame-a" shapeRendering="crispEdges">
+        <rect x="17" y="44" width="6" height="1" fill="#8b5cf6" />
+        <rect x="18" y="45" width="4" height="1" fill="#f0abfc" />
+        <rect x="19" y="46" width="2" height="1" fill="#ffffff" />
+        <rect x="19" y="44" width="2" height="1" fill="#ffffff" />
+      </g>
+      <g className="intro-flame-b" shapeRendering="crispEdges">
+        <rect x="17" y="44" width="6" height="1" fill="#a78bfa" />
+        <rect x="18" y="45" width="4" height="2" fill="#8b5cf6" />
+        <rect x="19" y="45" width="2" height="1" fill="#f0abfc" />
+        <rect x="19" y="47" width="2" height="1" fill="#c4b5fd" />
+        <rect x="19" y="44" width="2" height="1" fill="#ffffff" />
+      </g>
     </svg>
   );
 }
+
+const FRAME_NAMES = ['idle', 'raise', 'pose'];
 
 // ── Starfield ───────────────────────────────────────────────────────────────
 function Starfield() {
@@ -266,13 +336,13 @@ function Character({ custom, frame, charging }) {
   // All poses are stacked and crossfaded, so pose changes glide instead of snapping.
   return (
     <div className="relative" style={{ width: COLS * PX, height: ROWS * PX }}>
-      {Object.keys(FRAMES).map((name) => (
+      {FRAME_NAMES.map((name) => (
         <div
           key={name}
           className="absolute inset-0 transition-opacity duration-300 ease-out"
           style={{ opacity: name === frame ? 1 : 0 }}
         >
-          <Sprite frame={name} bulbLit={charging} />
+          <PixelRobot frame={name} lit={charging} />
         </div>
       ))}
     </div>
@@ -373,20 +443,13 @@ export default function LoadingIntro() {
         <div className={stage === 'appear' ? 'intro-pop' : ''}>
           {/* Character (floats gently; pulses softly while charging) */}
           <div className={`relative flex justify-center ${charging && !bursting ? 'intro-pulse' : 'intro-float'}`}>
-            {!customSprite && (
+            {customSprite && (
               <span
-                className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/50 blur-xl transition-opacity duration-500 ${
-                  charging ? 'opacity-100' : 'opacity-0'
+                className={`pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400/50 blur-2xl transition-opacity duration-500 ${
+                  charging ? 'intro-charge opacity-100' : 'opacity-0'
                 }`}
               />
             )}
-            <span
-              className={`pointer-events-none absolute rounded-full blur-2xl transition-opacity duration-500 ${
-                customSprite
-                  ? 'left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 bg-violet-400/50'
-                  : '-left-3 top-3 h-14 w-14 bg-violet-300 blur-lg'
-              } ${charging ? 'intro-charge opacity-100' : 'opacity-0'}`}
-            />
             <Character custom={customSprite} frame={frame} charging={charging} />
           </div>
 
