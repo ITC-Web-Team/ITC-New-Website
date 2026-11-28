@@ -352,11 +352,11 @@ function Character({ custom, frame, charging }) {
 // ── Sequence ────────────────────────────────────────────────────────────────
 const TIMELINE = [
   ['appear', 0],
-  ['raise', 1100],
-  ['charge', 1600],
-  ['burst', 2700],
-  ['fade', 4500],
-  ['done', 5400],
+  ['raise', 1700],
+  ['charge', 2400],
+  ['burst', 4000],
+  ['fade', 6600],
+  ['done', 7500],
 ];
 
 export default function LoadingIntro() {
