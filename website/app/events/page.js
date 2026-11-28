@@ -145,22 +145,34 @@ export default function EventsPage() {
           description="Workshops, sessions, competitions and more from every club, in one calendar."
         />
 
-        {/* Club filter */}
-        <div className="mb-8 flex flex-wrap gap-2">
-          {clubs.map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => { setClub(name); setSelected(null); }}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                club === name
-                  ? 'border-violet-600 bg-violet-600 text-white'
-                  : 'border-violet-300/20 bg-[#0f0a1a]/70 text-violet-100/75 hover:border-violet-400/50 hover:text-white'
-              }`}
-            >
-              {name}
-            </button>
-          ))}
+        {/* Club filter — doubles as the colour key for the calendar dots */}
+        <div className="mb-8">
+          <p className="mb-3 text-sm text-violet-200/60">
+            Filter by club. Each club&apos;s colour matches its dots on the calendar.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {clubs.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => { setClub(name); setSelected(null); }}
+                aria-pressed={club === name}
+                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  club === name
+                    ? 'border-violet-600 bg-violet-600 text-white'
+                    : 'border-violet-300/20 bg-[#0f0a1a]/70 text-violet-100/75 hover:border-violet-400/50 hover:text-white'
+                }`}
+              >
+                {name !== 'All' && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 shrink-0 rounded-full ${colorFor(name)} ${club === name ? 'ring-2 ring-white/80' : ''}`}
+                  />
+                )}
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
 
         {loading ? (
