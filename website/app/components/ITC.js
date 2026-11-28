@@ -2,21 +2,19 @@
 
 import Spline from '@/app/components/OptimizedSpline';
 
+// Width / height the ITC hero scene is framed for. On narrower windows the
+// scene zooms out (or is boxed) so "INSTITUTE TECHNICAL COUNCIL" is never cut off.
+const ITC_SCENE_ASPECT = 1.75;
+
 export default function ITC({ paused = false }) {
   return (
-    <main className="h-full w-full flex items-center justify-center">
-      <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-        <Spline
-          paused={paused}
-          scene="https://prod.spline.design/7BKUCAYUubE4SAct/scene.splinecode"
-          style={{
-            width: '130%',
-            height: '130%',
-            transform: 'scale(1.22) translateZ(0)',
-            transformOrigin: '50% 20%',
-          }}
-        />
-      </div>
+    <main className="h-full w-full">
+      <Spline
+        paused={paused}
+        fitAspect={ITC_SCENE_ASPECT}
+        scene="https://prod.spline.design/7BKUCAYUubE4SAct/scene.splinecode"
+        style={{ width: '100%', height: '100%' }}
+      />
     </main>
   );
 }

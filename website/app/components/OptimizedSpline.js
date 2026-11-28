@@ -18,6 +18,11 @@ import { getPreloadedScene, preloadSplineScene } from '@/lib/splinePreload';
  *    preloaded in the background (see lib/splinePreload.js) opens instantly.
  *  - Render resolution is capped: 1x on low-end hardware, at most 2x elsewhere,
  *    so weak GPUs on hi-DPI screens don't render 2-3x the pixels.
+ *  - Optional `fitAspect` (width / height the scene was designed for): Spline
+ *    keeps a scene's vertical framing and crops the sides on narrower windows.
+ *    When the window is narrower than `fitAspect`, the camera zooms out to fit
+ *    (scenes with orbit controls) or the canvas is drawn in a centred box of
+ *    the design shape, so nothing is cut off.
  */
 
 const Spline = dynamic(() => import('@splinetool/react-spline'), { ssr: false });
@@ -45,7 +50,7 @@ function getPixelRatioCap() {
   return lowEnd ? 1 : Math.min(dpr, 2);
 }
 
-export default function OptimizedSpline({ paused = false, onLoad, scene, ...props }) {
+export default function OptimizedSpline({ paused = false, onLoad, scene, fitAspect, ...props }) {
   // Resolve the scene through the download cache (reuses a background preload
   // instead of downloading the same file twice).
   const [resolved, setResolved] = useState({ scene: null, src: null });
@@ -63,6 +68,37 @@ export default function OptimizedSpline({ paused = false, onLoad, scene, ...prop
   }, [scene]);
 
   const appRef = useRef(null);
+
+  // ── Fit-to-design-shape ──────────────────────────────────────────────────
+  const frameRef = useRef(null);
+  const [frame, setFrame] = useState(null); // { w, h } of the available area
+  const [zoomMode, setZoomMode] = useState(false); // scene can zoom its camera
+
+  useEffect(() => {
+    if (!fitAspect) return;
+    const el = frameRef.current;
+    if (!el || !('ResizeObserver' in window)) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setFrame({ w: width, h: height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fitAspect]);
+
+  // 1 when the area is at least as wide as the design shape, < 1 when narrower.
+  const fitRatio =
+    fitAspect && frame && frame.h > 0 ? Math.min(1, frame.w / frame.h / fitAspect) : 1;
+
+  useEffect(() => {
+    if (!zoomMode) return;
+    try {
+      appRef.current?.setZoom?.(fitRatio);
+    } catch {
+      // Zoom not supported by this scene; ignore.
+    }
+  }, [zoomMode, fitRatio]);
+
   const stateRef = useRef({ paused, inView: true, pageVisible: true });
   const observerRef = useRef(null);
 
@@ -110,6 +146,10 @@ export default function OptimizedSpline({ paused = false, onLoad, scene, ...prop
     (app) => {
       appRef.current = app;
 
+      // Scenes with orbit controls can zoom the camera out to fit, which keeps
+      // the scene filling the whole area instead of drawing it in a smaller box.
+      if (fitAspect && app?._controls?.orbitControls) setZoomMode(true);
+
       // Cap render resolution for weaker hardware.
       try {
         const renderer = app._renderer;
@@ -136,9 +176,23 @@ export default function OptimizedSpline({ paused = false, onLoad, scene, ...prop
       sync();
       onLoad?.(app);
     },
-    [onLoad, sync]
+    [onLoad, sync, fitAspect]
   );
 
-  if (!src) return null;
-  return <Spline {...props} scene={src} onLoad={handleLoad} />;
+  const spline = src ? <Spline {...props} scene={src} onLoad={handleLoad} /> : null;
+  if (!fitAspect) return spline;
+
+  // Box mode: draw the canvas at the design shape, centred, when the area is
+  // narrower than it. Zoom mode (or a wide enough area) uses the full area.
+  const boxed = !zoomMode && frame && fitRatio < 1;
+  return (
+    <div
+      ref={frameRef}
+      style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+    >
+      <div style={{ width: '100%', height: boxed ? frame.w / fitAspect : '100%', flexShrink: 0 }}>
+        {spline}
+      </div>
+    </div>
+  );
 }
