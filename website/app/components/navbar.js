@@ -10,6 +10,7 @@ export default function Navbar() {
   const pathname = usePathname();
 
   const links = [
+    { label: "Home", href: "/" },
     { label: "Clubs", href: "/clubs" },
     { label: "Tech Teams", href: "/techteams" },
     { label: "Events", href: "/events" },
@@ -41,7 +42,7 @@ export default function Navbar() {
             Collapsed → rounded pill, just shows the menu icon
             Expanded  → wide bar, shows all links + CONTACT, icon fades out
           */}
-          <div className={`relative flex h-16 w-16 items-center justify-end overflow-hidden rounded-full border border-violet-400/25 bg-[#110a1f]/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(10,4,24,0.6)] transition-[width,border-radius,box-shadow] duration-500 ease-[cubic-bezier(.4,0,.2,1)] group-hover:w-[min(94vw,64rem)] group-hover:rounded-2xl ${isOpen ? "w-[min(94vw,64rem)] rounded-2xl" : ""}`}>
+          <div className={`relative flex h-16 w-16 items-center justify-end overflow-hidden rounded-full border border-violet-400/25 bg-[#110a1f]/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(10,4,24,0.6)] transition-[width,border-radius,box-shadow] duration-500 ease-[cubic-bezier(.4,0,.2,1)] group-hover:w-[min(94vw,68rem)] group-hover:rounded-2xl ${isOpen ? "w-[min(94vw,68rem)] rounded-2xl" : ""}`}>
 
             {/* Links — slide in with slight delay */}
             <div id="primary-navigation-links" className={`flex h-full w-full items-center gap-1 pl-5 pr-[4.5rem] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 ${isOpen ? "opacity-100 delay-100" : ""}`}>
