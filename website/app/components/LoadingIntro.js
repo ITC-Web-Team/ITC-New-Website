@@ -17,92 +17,88 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 
 // ── Sprite ──────────────────────────────────────────────────────────────────
-// Original pixel-art mascot: a little robot whose antenna is the ITC lightbulb.
+// Original pixel-art mascot: an ITC student with messy dark-violet hair, round
+// glasses, headphones round his neck and a purple ITC hoodie whose lightbulb
+// logo lights up when he charges.
 const PALETTE = {
   K: '#140b24', // outline
-  P: '#6d28d9', // body
-  p: '#4c1d95', // body shade
-  L: '#c4b5fd', // lavender panel
-  S: '#1a0f2e', // visor
-  E: '#e9d5ff', // eyes
-  M: '#a78bfa', // mouth
-  G: '#a1a1aa', // metal
-  B: '#facc15', // bulb (unlit)
-  W: '#ffffff',
+  H: '#3b1d6e', // hair
+  h: '#6d4bb3', // hair highlight
+  F: '#f1c7a5', // skin
+  f: '#d9a583', // skin shade
+  R: '#c4b5fd', // glasses rims
+  S: '#2a1a4a', // lenses
+  W: '#ffffff', // lens glint
+  M: '#b45f5f', // mouth
+  N: '#a1a1aa', // headphones
+  P: '#6d28d9', // hoodie
+  p: '#4c1d95', // hoodie shade
+  L: '#c4b5fd', // drawstrings / logo base
+  Y: '#facc15', // lightbulb logo (unlit)
+  D: '#1e1033', // trousers
+  E: '#e5e7eb', // shoes
 };
 
 // 18 columns x 21 rows. '.' is transparent.
-const HEAD_TOP = [
-  '........BB........',
-  '.......BBBB.......',
-  '........GG........',
-  '...KKKKKKKKKKKK...',
-  '..KLLLLLLLLLLLLK..',
-  '..KLSSSSSSSSSSLK..',
+const HEAD = (glint) => [
+  '......KKKKKK......',
+  '....KKhHHHhHKK....',
+  '...KHHHhHHHHHHK...',
+  '..KHHHHHHHHhHHHK..',
+  '..KHHFFFFFFFFHHK..',
+  '..KHFRRRFFRRRFHK..',
+  glint ? '..KHFRWRRRRWRFHK..' : '..KHFRSRRRRSRFHK..',
+  '..KHFRRRFFRRRFHK..',
+  '...KFFFFMMFFFFK...',
+  '....KfFFFFFFfK....',
+  '...KNNKKKKKKNNK...',
 ];
-const EYES_OPEN = '..KLSEESSSSEESLK..';
-const EYES_FOCUS = '..KLSSSSSSSSSSLK..';
-const EYES_FOCUS_LINE = '..KLEEESSSSEEELK..';
-
-function head(focused) {
-  return [
-    ...HEAD_TOP,
-    focused ? EYES_FOCUS_LINE : EYES_OPEN,
-    focused ? EYES_FOCUS : EYES_OPEN,
-    '..KLSSSSMMSSSSLK..',
-    '..KLLLLLLLLLLLLK..',
-    '...KKKKKKKKKKKK...',
-  ];
-}
 
 const LEGS = [
-  '....KPPPKKPPPK....',
-  '....KGGGK.KGGGK...',
-  '....KKKKK.KKKKK...',
+  '..KKPPPPPPPPPPKK..',
+  '....KDDDKKDDDK....',
+  '....KDDDKKDDDK....',
+  '...KEEEEK.KEEEEK..',
 ];
 
 // Arms down.
 const FRAME_IDLE = [
-  ...head(false),
-  '.......KGGK.......',
-  '...KKKKKKKKKKKK...',
-  '..KPPPPPPPPPPPPK..',
-  '..KPpPPPLLPPPpPK..',
-  '..KPpPLLLLLLPpPK..',
-  '..KPpPPPLLPPPpPK..',
-  '..KGKPPPPPPPPKGK..',
+  ...HEAD(false),
+  '..KPPPPLPPLPPPPK..',
+  '.KPPPPPLPPLPPPPPK.',
+  '.KPpPPPPYYPPPPpPK.',
+  '.KPpPPPPYYPPPPpPK.',
+  '.KPpPPPPLLPPPPpPK.',
+  '.KFKPPPPPPPPPPKFK.',
   ...LEGS,
 ];
 
-// Left arm lifted out to the side.
+// Arm swung out to the side.
 const FRAME_RAISE = [
-  ...head(false),
-  '.......KGGK.......',
-  'GG.KKKKKKKKKKKK...',
-  'GKPPPPPPPPPPPPPK..',
-  '..KPpPPPLLPPPpPK..',
-  '...KpPLLLLLLPpPK..',
-  '...KpPPPLLPPPpPK..',
-  '...KPPPPPPPPPKGK..',
+  ...HEAD(false),
+  '..KPPPPLPPLPPPPK..',
+  'FPPPPPPLPPLPPPPPK.',
+  '.KKpPPPPYYPPPPpPK.',
+  '.KPpPPPPYYPPPPpPK.',
+  '.KPpPPPPLLPPPPpPK.',
+  '..KPPPPPPPPPPPKFK.',
   ...LEGS,
 ];
 
-// Left arm raised high beside the head, hand up for the snap.
+// Arm raised beside his head, fingers up for the snap; glasses glint.
 const FRAME_POSE = (() => {
-  const rows = [...head(true)];
-  // Arm up the left side of the head, hand at the top.
-  rows[2] = 'GG......GG........';
-  rows[3] = 'GGKKKKKKKKKKKKK...'.slice(0, 2) + rows[3].slice(2);
-  for (let r = 4; r <= 10; r += 1) rows[r] = 'KP' + rows[r].slice(2);
+  const head = HEAD(true);
+  head[3] = 'FF' + head[3].slice(2);
+  head[4] = 'FF' + head[4].slice(2);
+  for (let r = 5; r <= 10; r += 1) head[r] = 'KP' + head[r].slice(2);
   return [
-    ...rows,
-    'KP.....KGGK.......',
-    'KPKKKKKKKKKKKKK...',
-    '.KPPPPPPPPPPPPPK..',
-    '..KPpPPPLLPPPpPK..',
-    '...KpPLLLLLLPpPK..',
-    '...KpPPPLLPPPpPK..',
-    '...KPPPPPPPPPKGK..',
+    ...head,
+    'KPKPPPPLPPLPPPPK..',
+    'KPPPPPPLPPLPPPPPK.',
+    '.KKpPPPPYYPPPPpPK.',
+    '.KPpPPPPYYPPPPpPK.',
+    '.KPpPPPPLLPPPPpPK.',
+    '..KPPPPPPPPPPPKFK.',
     ...LEGS,
   ];
 })();
@@ -120,7 +116,7 @@ function Sprite({ frame, bulbLit }) {
       const c = row[x];
       if (!c || c === '.') continue;
       let fill = PALETTE[c];
-      if (c === 'B' && bulbLit) fill = '#fff7c2';
+      if (c === 'Y' && bulbLit) fill = '#fff7c2';
       rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />);
     }
   });
@@ -365,7 +361,7 @@ export default function LoadingIntro() {
           <div className={`relative flex justify-center ${charging && !bursting ? 'intro-shake' : 'intro-float'}`}>
             {!customSprite && (
               <span
-                className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
+                className={`pointer-events-none absolute left-1/2 top-[150px] h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-yellow-200/50 blur-xl transition-opacity duration-300 ${
                   charging ? 'opacity-100' : 'opacity-0'
                 }`}
               />
