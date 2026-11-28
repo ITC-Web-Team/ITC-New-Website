@@ -5,10 +5,10 @@ import Navbar from '../components/navbar';
 import Footer from '../components/footer';
 import SplineScene from '@/app/components/SplineScene';
 import { fetchEvents } from '@/lib/api';
-import { PageShell, PageHeader, LoadingState, ClockIcon } from '../components/ui';
+import { PageShell, PageIntro, LoadingState, ClockIcon } from '../components/ui';
 
-// Paste the Spline export link here once it's ready (leave empty for a plain black background).
-const EVENTS_SPLINE_URL = '';
+// 3D background scene for the Events page.
+const EVENTS_SPLINE_URL = 'https://prod.spline.design/XyCYEzpD7IEzXDIJ/scene.splinecode';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = [
@@ -148,145 +148,149 @@ export default function EventsPage() {
     <main className="relative min-h-screen overflow-x-hidden bg-black text-white">
       <Navbar />
 
-      {/* 3D background — add the Spline export link to EVENTS_SPLINE_URL above */}
+      {/* 3D Spline background scene — interactive */}
       {EVENTS_SPLINE_URL && <SplineScene url={EVENTS_SPLINE_URL} interactive={true} />}
 
       <PageShell>
-        <PageHeader
+        <PageIntro
           title="Events"
           description="Workshops, sessions, competitions and more from every club, in one calendar."
+          scrollLabel="See the calendar"
+          targetId="calendar"
         />
 
-        {/* Club filter — doubles as the colour key for the calendar dots */}
-        <div className="mb-8">
-          <p className="mb-3 text-sm text-violet-200/60">
-            Filter by club. Each club&apos;s colour matches its dots on the calendar.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {clubs.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => { setClub(name); setSelected(null); }}
-                aria-pressed={club === name}
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  club === name
-                    ? 'border-violet-600 bg-violet-600 text-white'
-                    : 'border-violet-300/20 bg-[#0f0a1a]/70 text-violet-100/75 hover:border-violet-400/50 hover:text-white'
-                }`}
-              >
-                {name !== 'All' && (
-                  <span
-                    aria-hidden="true"
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorFor(name)} ${club === name ? 'ring-2 ring-white/80' : ''}`}
-                  />
-                )}
-                {name}
-              </button>
-            ))}
+        <div id="calendar" className="scroll-mt-28">
+          {/* Club filter — doubles as the colour key for the calendar dots */}
+          <div className="mb-8">
+            <p className="mb-3 text-sm text-violet-200/60">
+              Filter by club. Each club&apos;s colour matches its dots on the calendar.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {clubs.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => { setClub(name); setSelected(null); }}
+                  aria-pressed={club === name}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    club === name
+                      ? 'border-violet-600 bg-violet-600 text-white'
+                      : 'border-violet-300/20 bg-[#0f0a1a]/70 text-violet-100/75 hover:border-violet-400/50 hover:text-white'
+                  }`}
+                >
+                  {name !== 'All' && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorFor(name)} ${club === name ? 'ring-2 ring-white/80' : ''}`}
+                    />
+                  )}
+                  {name}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {loading ? (
-          <LoadingState label="Loading events" />
-        ) : (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {/* Calendar */}
-            <section className="card p-4 sm:p-7">
-              <div className="mb-6 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => shiftMonth(-1)}
-                  aria-label="Previous month"
-                  className="icon-btn"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 18-6-6 6-6" /></svg>
-                </button>
-                <div className="text-center">
-                  <h2 className="text-xl font-semibold sm:text-2xl">{MONTH_NAMES[month]} {year}</h2>
-                  <p className="mt-0.5 text-xs text-violet-200/55">
-                    {monthEventCount + ongoing.length} event{monthEventCount + ongoing.length === 1 ? '' : 's'}
-                  </p>
+          {loading ? (
+            <LoadingState label="Loading events" />
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              {/* Calendar */}
+              <section className="card p-4 sm:p-7">
+                <div className="mb-6 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
+                    aria-label="Previous month"
+                    className="icon-btn"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  <div className="text-center">
+                    <h2 className="text-xl font-semibold sm:text-2xl">{MONTH_NAMES[month]} {year}</h2>
+                    <p className="mt-0.5 text-xs text-violet-200/55">
+                      {monthEventCount + ongoing.length} event{monthEventCount + ongoing.length === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
+                    aria-label="Next month"
+                    className="icon-btn"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => shiftMonth(1)}
-                  aria-label="Next month"
-                  className="icon-btn"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 18 6-6-6-6" /></svg>
-                </button>
-              </div>
 
-              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                {WEEKDAYS.map((w) => (
-                  <div key={w} className="pb-2 text-center text-xs font-medium text-violet-200/50">{w}</div>
-                ))}
-                {cells.map((date, i) => {
-                  if (!date) return <div key={`blank-${i}`} />;
-                  const key = dayKey(date);
-                  const list = byDay[key] || [];
-                  const isSelected = selected === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setSelected(isSelected ? null : key)}
-                      className={`flex aspect-square flex-col items-center justify-between rounded-lg border p-1 text-sm transition-colors sm:items-start sm:p-2 ${
-                        isSelected
-                          ? 'border-violet-400/70 bg-violet-500/20'
-                          : list.length
-                            ? 'border-violet-300/20 bg-violet-500/[0.07] hover:border-violet-400/50'
-                            : 'border-violet-300/[0.06] hover:border-violet-300/25'
-                      }`}
-                    >
-                      <span className={`text-xs font-medium sm:text-sm ${key === todayKey ? 'rounded-full bg-violet-600 px-1.5 text-white' : list.length ? 'text-violet-50/90' : 'text-violet-200/50'}`}>
-                        {date.getDate()}
-                      </span>
-                      {list.length > 0 && (
-                        <span className="flex flex-wrap items-center justify-center gap-1 sm:justify-start">
-                          {list.slice(0, 4).map((e) => (
-                            <span key={e.id} className={`h-2.5 w-2.5 rounded-full ${colorFor(e.clubs[0])}`} />
-                          ))}
-                          {list.length > 4 && <span className="text-[9px] text-violet-200/55">+{list.length - 4}</span>}
+                <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                  {WEEKDAYS.map((w) => (
+                    <div key={w} className="pb-2 text-center text-xs font-medium text-violet-200/50">{w}</div>
+                  ))}
+                  {cells.map((date, i) => {
+                    if (!date) return <div key={`blank-${i}`} />;
+                    const key = dayKey(date);
+                    const list = byDay[key] || [];
+                    const isSelected = selected === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSelected(isSelected ? null : key)}
+                        className={`flex aspect-square flex-col items-center justify-between rounded-lg border p-1 text-sm transition-colors sm:items-start sm:p-2 ${
+                          isSelected
+                            ? 'border-violet-400/70 bg-violet-500/20'
+                            : list.length
+                              ? 'border-violet-300/20 bg-violet-500/[0.07] hover:border-violet-400/50'
+                              : 'border-violet-300/[0.06] hover:border-violet-300/25'
+                        }`}
+                      >
+                        <span className={`text-xs font-medium sm:text-sm ${key === todayKey ? 'rounded-full bg-violet-600 px-1.5 text-white' : list.length ? 'text-violet-50/90' : 'text-violet-200/50'}`}>
+                          {date.getDate()}
                         </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Side panel */}
-            <aside className="space-y-5">
-              <section className="card p-6">
-                <h3 className="mb-4 text-sm font-medium text-white">
-                  {selected
-                    ? parseDate(selected).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
-                    : 'Select a day'}
-                </h3>
-                {selected ? (
-                  selectedEvents.length ? (
-                    <ul className="space-y-3">{selectedEvents.map((e) => <EventRow key={e.id} e={e} />)}</ul>
-                  ) : (
-                    <p className="text-sm text-violet-200/55">No events on this day.</p>
-                  )
-                ) : (
-                  <p className="text-sm text-violet-200/55">Pick a highlighted date to see what’s on.</p>
-                )}
+                        {list.length > 0 && (
+                          <span className="flex flex-wrap items-center justify-center gap-1 sm:justify-start">
+                            {list.slice(0, 4).map((e) => (
+                              <span key={e.id} className={`h-2.5 w-2.5 rounded-full ${colorFor(e.clubs[0])}`} />
+                            ))}
+                            {list.length > 4 && <span className="text-[9px] text-violet-200/55">+{list.length - 4}</span>}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </section>
 
-              {ongoing.length > 0 && (
+              {/* Side panel */}
+              <aside className="space-y-5">
                 <section className="card p-6">
                   <h3 className="mb-4 text-sm font-medium text-white">
-                    Ongoing and multi-week
+                    {selected
+                      ? parseDate(selected).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+                      : 'Select a day'}
                   </h3>
-                  <ul className="space-y-3">{ongoing.map((e) => <EventRow key={e.id} e={e} />)}</ul>
+                  {selected ? (
+                    selectedEvents.length ? (
+                      <ul className="space-y-3">{selectedEvents.map((e) => <EventRow key={e.id} e={e} />)}</ul>
+                    ) : (
+                      <p className="text-sm text-violet-200/55">No events on this day.</p>
+                    )
+                  ) : (
+                    <p className="text-sm text-violet-200/55">Pick a highlighted date to see what’s on.</p>
+                  )}
                 </section>
-              )}
-            </aside>
-          </div>
-        )}
+
+                {ongoing.length > 0 && (
+                  <section className="card p-6">
+                    <h3 className="mb-4 text-sm font-medium text-white">
+                      Ongoing and multi-week
+                    </h3>
+                    <ul className="space-y-3">{ongoing.map((e) => <EventRow key={e.id} e={e} />)}</ul>
+                  </section>
+                )}
+              </aside>
+            </div>
+          )}
+        </div>
       </PageShell>
       <Footer />
     </main>
