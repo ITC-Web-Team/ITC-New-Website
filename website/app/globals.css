@@ -89,3 +89,54 @@ select option {
   0% { transform: translateY(-100%); }
   100% { transform: translateY(200%); }
 }
+
+/* ── Loading intro ─────────────────────────────────────────────────────── */
+.intro-void {
+  transition: clip-path 1.3s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes intro-pop {
+  0% { transform: translateY(24px) scale(0.6); opacity: 0; }
+  60% { transform: translateY(-6px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); }
+}
+.intro-pop { animation: intro-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@keyframes intro-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.intro-bob { animation: intro-bob 1.2s ease-in-out infinite; }
+
+@keyframes intro-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1.5px, 1px); }
+  50% { transform: translate(1.5px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+}
+.intro-shake { animation: intro-shake 0.12s linear infinite; }
+
+@keyframes intro-charge {
+  0% { transform: scale(0.6); opacity: 0.5; }
+  100% { transform: scale(1.6); opacity: 1; }
+}
+.intro-charge { animation: intro-charge 1s ease-in forwards; }
+
+@keyframes intro-flash {
+  0% { opacity: 0.7; }
+  100% { opacity: 0; }
+}
+.intro-flash { animation: intro-flash 0.6s ease-out forwards; }
+
+@keyframes intro-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.intro-ring {
+  border-style: dashed;
+  animation: intro-spin 18s linear infinite;
+}
+.intro-ring-2 { animation-duration: 28s; animation-direction: reverse; }
+
+@keyframes intro-drift {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.08) rotate(4deg); }
+}
+.intro-nebula { animation: intro-drift 8s ease-in-out infinite; }

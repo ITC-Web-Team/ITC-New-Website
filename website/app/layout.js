@@ -1,5 +1,6 @@
 import "./globals.css";
 import MobileBlock from "./components/MobileBlock";
+import LoadingIntro from "./components/LoadingIntro";
 
 export const metadata = {
   title: "Institute Technical Council | IIT Bombay",
@@ -18,6 +19,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="min-h-full flex flex-col">
         <MobileBlock />
+        <LoadingIntro />
         {children}
       </body>
     </html>

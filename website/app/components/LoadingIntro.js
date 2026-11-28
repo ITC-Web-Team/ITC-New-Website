@@ -1,0 +1,339 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/**
+ * Loading intro shown once per full page load.
+ *
+ *  1. "appear"  – the ITC bulb-bot pops in and bobs.
+ *  2. "raise"   – it lifts its arm.
+ *  3. "charge"  – hand and antenna bulb charge with light.
+ *  4. "burst"   – a purple starfield bursts out from the hand and fills the screen,
+ *                 the ITC logo glows in the middle.
+ *  5. "fade"    – the whole overlay fades away to reveal the site.
+ *
+ * Click, tap or any key skips straight to the fade. Users who prefer reduced
+ * motion get a short fade only.
+ */
+
+// ── Sprite ──────────────────────────────────────────────────────────────────
+// Original pixel-art mascot: a little robot whose antenna is the ITC lightbulb.
+const PALETTE = {
+  K: '#140b24', // outline
+  P: '#6d28d9', // body
+  p: '#4c1d95', // body shade
+  L: '#c4b5fd', // lavender panel
+  S: '#1a0f2e', // visor
+  E: '#e9d5ff', // eyes
+  M: '#a78bfa', // mouth
+  G: '#a1a1aa', // metal
+  B: '#facc15', // bulb (unlit)
+  W: '#ffffff',
+};
+
+// 18 columns x 21 rows. '.' is transparent.
+const HEAD_TOP = [
+  '........BB........',
+  '.......BBBB.......',
+  '........GG........',
+  '...KKKKKKKKKKKK...',
+  '..KLLLLLLLLLLLLK..',
+  '..KLSSSSSSSSSSLK..',
+];
+const EYES_OPEN = '..KLSEESSSSEESLK..';
+const EYES_FOCUS = '..KLSSSSSSSSSSLK..';
+const EYES_FOCUS_LINE = '..KLEEESSSSEEELK..';
+
+function head(focused) {
+  return [
+    ...HEAD_TOP,
+    focused ? EYES_FOCUS_LINE : EYES_OPEN,
+    focused ? EYES_FOCUS : EYES_OPEN,
+    '..KLSSSSMMSSSSLK..',
+    '..KLLLLLLLLLLLLK..',
+    '...KKKKKKKKKKKK...',
+  ];
+}
+
+const LEGS = [
+  '....KPPPKKPPPK....',
+  '....KGGGK.KGGGK...',
+  '....KKKKK.KKKKK...',
+];
+
+// Arms down.
+const FRAME_IDLE = [
+  ...head(false),
+  '.......KGGK.......',
+  '...KKKKKKKKKKKK...',
+  '..KPPPPPPPPPPPPK..',
+  '..KPpPPPLLPPPpPK..',
+  '..KPpPLLLLLLPpPK..',
+  '..KPpPPPLLPPPpPK..',
+  '..KGKPPPPPPPPKGK..',
+  ...LEGS,
+];
+
+// Left arm lifted out to the side.
+const FRAME_RAISE = [
+  ...head(false),
+  '.......KGGK.......',
+  'GG.KKKKKKKKKKKK...',
+  'GKPPPPPPPPPPPPPK..',
+  '..KPpPPPLLPPPpPK..',
+  '...KpPLLLLLLPpPK..',
+  '...KpPPPLLPPPpPK..',
+  '...KPPPPPPPPPKGK..',
+  ...LEGS,
+];
+
+// Left arm raised high beside the head, hand up for the snap.
+const FRAME_POSE = (() => {
+  const rows = [...head(true)];
+  // Arm up the left side of the head, hand at the top.
+  rows[2] = 'GG......GG........';
+  rows[3] = 'GGKKKKKKKKKKKKK...'.slice(0, 2) + rows[3].slice(2);
+  for (let r = 4; r <= 10; r += 1) rows[r] = 'KP' + rows[r].slice(2);
+  return [
+    ...rows,
+    'KP.....KGGK.......',
+    'KPKKKKKKKKKKKKK...',
+    '.KPPPPPPPPPPPPPK..',
+    '..KPpPPPLLPPPpPK..',
+    '...KpPLLLLLLPpPK..',
+    '...KpPPPLLPPPpPK..',
+    '...KPPPPPPPPPKGK..',
+    ...LEGS,
+  ];
+})();
+
+const FRAMES = { idle: FRAME_IDLE, raise: FRAME_RAISE, pose: FRAME_POSE };
+const COLS = 18;
+const ROWS = FRAME_IDLE.length;
+const PX = 12; // size of one sprite pixel on screen
+
+function Sprite({ frame, bulbLit }) {
+  const rows = FRAMES[frame];
+  const rects = [];
+  rows.forEach((row, y) => {
+    for (let x = 0; x < COLS; x += 1) {
+      const c = row[x];
+      if (!c || c === '.') continue;
+      let fill = PALETTE[c];
+      if (c === 'B' && bulbLit) fill = '#fff7c2';
+      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />);
+    }
+  });
+  return (
+    <svg
+      width={COLS * PX}
+      height={ROWS * PX}
+      viewBox={`0 0 ${COLS} ${ROWS}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {rects}
+    </svg>
+  );
+}
+
+// ── Starfield ───────────────────────────────────────────────────────────────
+function Starfield() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let w = 0;
+    let h = 0;
+    let stars = [];
+    let raf = 0;
+
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round((w * h) / 2600);
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() < 0.08 ? 1.2 + Math.random() * 1.4 : 0.3 + Math.random() * 0.9,
+        hue: Math.random() < 0.7 ? 270 : Math.random() < 0.5 ? 200 : 320,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 1.8,
+        drift: 0.02 + Math.random() * 0.08,
+      }));
+    };
+
+    const draw = (t) => {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2;
+      const cy = h / 2;
+      const time = t / 1000;
+      for (const s of stars) {
+        // Stars drift slowly outward from the centre, like falling into space.
+        const dx = s.x - cx;
+        const dy = s.y - cy;
+        s.x += dx * s.drift * 0.016;
+        s.y += dy * s.drift * 0.016;
+        if (s.x < -10 || s.x > w + 10 || s.y < -10 || s.y > h + 10) {
+          s.x = cx + (Math.random() - 0.5) * 80;
+          s.y = cy + (Math.random() - 0.5) * 80;
+        }
+        const twinkle = 0.45 + 0.55 * Math.sin(time * s.speed + s.phase) ** 2;
+        ctx.globalAlpha = twinkle;
+        ctx.fillStyle = `hsl(${s.hue} 90% ${s.r > 1.2 ? 92 : 82}%)`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (s.r > 1.2) {
+          ctx.globalAlpha = twinkle * 0.1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(draw);
+    };
+
+    resize();
+    raf = requestAnimationFrame(draw);
+    window.addEventListener('resize', resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />;
+}
+
+// ── Sequence ────────────────────────────────────────────────────────────────
+const TIMELINE = [
+  ['appear', 0],
+  ['raise', 1000],
+  ['charge', 1350],
+  ['burst', 2350],
+  ['fade', 4100],
+  ['done', 4800],
+];
+
+export default function LoadingIntro() {
+  const [stage, setStage] = useState('appear');
+  const timers = useRef([]);
+
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+
+  const skip = useCallback(() => {
+    clearTimers();
+    setStage((s) => (s === 'done' ? s : 'fade'));
+    timers.current.push(setTimeout(() => setStage('done'), 600));
+  }, []);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setStage('fade');
+      timers.current.push(setTimeout(() => setStage('done'), 500));
+      return clearTimers;
+    }
+    TIMELINE.forEach(([name, at]) => {
+      if (at > 0) timers.current.push(setTimeout(() => setStage(name), at));
+    });
+    return clearTimers;
+  }, []);
+
+  useEffect(() => {
+    if (stage === 'done' || stage === 'fade') return undefined;
+    window.addEventListener('keydown', skip);
+    return () => window.removeEventListener('keydown', skip);
+  }, [stage, skip]);
+
+  if (stage === 'done') return null;
+
+  const order = ['appear', 'raise', 'charge', 'burst', 'fade'];
+  const reached = (name) => order.indexOf(stage) >= order.indexOf(name);
+  const frame = stage === 'appear' ? 'idle' : stage === 'raise' ? 'raise' : 'pose';
+  const charging = reached('charge');
+  const bursting = reached('burst');
+
+  return (
+    <div
+      role="status"
+      aria-label="Loading the Institute Technical Council website"
+      onClick={skip}
+      className={`intro-root fixed inset-0 z-[9000] cursor-pointer overflow-hidden bg-[#07040d] transition-opacity duration-700 ease-out ${
+        stage === 'fade' ? 'pointer-events-none opacity-0' : 'opacity-100'
+      }`}
+    >
+      {/* Soft purple glow behind the mascot */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(109,40,217,0.22),transparent_45%)]" />
+
+      {/* The void: starry purple space that bursts out from the raised hand */}
+      <div
+        className="intro-void absolute inset-0"
+        style={{
+          clipPath: bursting ? 'circle(150vmax at 50% 46%)' : 'circle(0px at 50% 46%)',
+        }}
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,#2e1065_0%,#1a0b3a_35%,#0b0618_70%,#05030a_100%)]" />
+        <div className="intro-nebula absolute inset-[-20%] bg-[radial-gradient(circle_at_30%_35%,rgba(167,139,250,0.28),transparent_35%),radial-gradient(circle_at_72%_60%,rgba(217,70,239,0.18),transparent_38%),radial-gradient(circle_at_55%_80%,rgba(59,130,246,0.14),transparent_40%)]" />
+        {bursting && <Starfield />}
+        <div className="intro-ring absolute left-1/2 top-[46%] h-[60vmin] w-[60vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/20" />
+        <div className="intro-ring intro-ring-2 absolute left-1/2 top-[46%] h-[90vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/10" />
+
+        {/* ITC logo glows in the middle of the void */}
+        <img
+          src="/itc-logo.png"
+          alt=""
+          className={`absolute left-1/2 top-1/2 w-56 -translate-x-1/2 -translate-y-1/2 transition-all delay-500 duration-700 ease-out ${
+            bursting ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
+          }`}
+          style={{ filter: 'drop-shadow(0 0 24px rgba(167,139,250,0.55))' }}
+        />
+      </div>
+
+      {/* Mascot */}
+      <div
+        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ${
+          bursting ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
+        }`}
+      >
+        <div className={`relative ${stage === 'appear' ? 'intro-pop' : ''} ${charging && !bursting ? 'intro-shake' : 'intro-bob'}`}>
+          {/* Antenna bulb glow */}
+          <span
+            className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
+              charging ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          {/* Hand charge glow (raised hand is at the top-left of the sprite) */}
+          <span
+            className={`pointer-events-none absolute -left-3 top-3 h-14 w-14 rounded-full bg-violet-300 blur-lg transition-opacity duration-300 ${
+              charging ? 'intro-charge opacity-100' : 'opacity-0'
+            }`}
+          />
+          <Sprite frame={frame} bulbLit={charging} />
+        </div>
+
+        {/* Shadow */}
+        <div className="mx-auto mt-3 h-2 w-28 rounded-full bg-black/50 blur-sm" />
+      </div>
+
+      {/* Flash when the void bursts out */}
+      <div
+        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(221,214,254,0.9),rgba(139,92,246,0.35)_35%,transparent_70%)] ${bursting ? 'intro-flash' : 'opacity-0'}`}
+      />
+
+      <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs text-violet-200/45">
+        Click or press any key to skip
+      </p>
+    </div>
+  );
+}
