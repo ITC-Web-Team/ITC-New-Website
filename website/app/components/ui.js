@@ -15,17 +15,58 @@ export function PageShell({ children, className = '' }) {
 
 export function PageHeader({ title, description, children }) {
   return (
-    <header className="mb-14 max-w-3xl sm:mb-16">
-      <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl">
+    <header className="mb-14 max-w-4xl sm:mb-16">
+      <h1 className="text-6xl font-semibold tracking-tight text-white sm:text-7xl lg:text-8xl">
         {title}
       </h1>
       {description && (
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-violet-100/65 sm:text-lg">
+        <p className="mt-6 max-w-3xl text-lg leading-relaxed text-violet-100/70 sm:text-xl lg:text-2xl lg:leading-relaxed">
           {description}
         </p>
       )}
       {children}
     </header>
+  );
+}
+
+/**
+ * Full-screen page intro: large title and description centred vertically in
+ * the first screen (left-aligned), leaving room for the 3D background, with a
+ * "scroll down" link at the bottom that glides to the element with `targetId`.
+ */
+export function PageIntro({ title, description, scrollLabel, targetId, children }) {
+  const scrollToContent = (event) => {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="flex min-h-[calc(100svh-9rem)] flex-col pb-10">
+      <header className="flex max-w-4xl flex-1 flex-col justify-center py-10">
+        <h1 className="text-6xl font-semibold tracking-tight text-white sm:text-7xl lg:text-8xl xl:text-9xl">
+          {title}
+        </h1>
+        {description && (
+          <p className="mt-6 max-w-3xl text-lg leading-relaxed text-violet-100/75 sm:text-xl lg:text-2xl lg:leading-relaxed">
+            {description}
+          </p>
+        )}
+        {children}
+      </header>
+
+      <a
+        href={`#${targetId}`}
+        onClick={scrollToContent}
+        className="group flex w-fit flex-col items-start gap-3 text-sm text-violet-100/60 transition-colors hover:text-white"
+      >
+        {scrollLabel}
+        <span className="relative h-10 w-px overflow-hidden bg-violet-300/20">
+          <span className="absolute inset-x-0 top-0 h-1/2 animate-[scroll-hint_1.8s_ease-in-out_infinite] bg-violet-300 motion-reduce:animate-none" />
+        </span>
+      </a>
+    </div>
   );
 }
 

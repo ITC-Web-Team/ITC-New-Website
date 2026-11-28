@@ -5,7 +5,7 @@ import Navbar from '../components/navbar';
 import SplineScene from '@/app/components/SplineScene';
 import { fetchInterIIT } from '@/lib/api';
 import Footer from '../components/footer';
-import { PageShell, PageHeader, LoadingState, ErrorState, EmptyState, InterIITCard } from '../components/ui';
+import { PageShell, PageIntro, LoadingState, ErrorState, EmptyState, InterIITCard } from '../components/ui';
 
 export default function HallOfFame() {
   const [items, setItems] = useState([]);
@@ -36,22 +36,26 @@ export default function HallOfFame() {
       <SplineScene url="https://prod.spline.design/kHATwDL9c08lufl2/scene.splinecode" interactive={true} />
 
       <PageShell>
-        <PageHeader
+        <PageIntro
           title="Hall of Fame"
           description="IIT Bombay's results at every Inter IIT Tech Meet: medals, problem statements and podium finishes."
+          scrollLabel="See the results"
+          targetId="results"
         />
 
-        {loading && <LoadingState label="Loading results" />}
-        {error && <ErrorState title="Couldn't load the Hall of Fame" message={error} />}
-        {!loading && !error && items.length === 0 && <EmptyState>No results yet.</EmptyState>}
+        <div id="results" className="scroll-mt-28">
+          {loading && <LoadingState label="Loading results" />}
+          {error && <ErrorState title="Couldn't load the Hall of Fame" message={error} />}
+          {!loading && !error && items.length === 0 && <EmptyState>No results yet.</EmptyState>}
 
-        {!loading && !error && items.length > 0 && (
-          <div className="space-y-6">
-            {items.map((meet) => (
-              <InterIITCard key={meet.id} meet={meet} />
-            ))}
-          </div>
-        )}
+          {!loading && !error && items.length > 0 && (
+            <div className="space-y-6">
+              {items.map((meet) => (
+                <InterIITCard key={meet.id} meet={meet} />
+              ))}
+            </div>
+          )}
+        </div>
       </PageShell>
       <Footer />
     </main>
