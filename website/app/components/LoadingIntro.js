@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Loading intro shown once per full page load.
@@ -17,154 +17,203 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 
 // ── Mascot ──────────────────────────────────────────────────────────────────
-// Original vector mascot: an ITC student with a soft, messy mop of white hair,
-// a sleek VR headset with a glowing purple visor, and a black ITC hoodie with
-// a lightbulb logo. His left arm swings out and up for the snap, and the visor
-// strip, logo and raised hand glow while he charges.
-const C = {
-  outline: '#3a2d58',
-  hair: '#f6f4fb',
-  hairShade: '#cfc8e2',
-  skin: '#f3cfb1',
-  skinShade: '#e2b393',
-  blush: '#f4a3a3',
-  mouth: '#7a3b3b',
-  shell: '#1c1730',
-  shellEdge: '#3a2f57',
+// Original chibi pixel-art mascot: an ITC student with a fluffy mop of white
+// hair, a VR headset with a glowing purple visor, and a black ITC hoodie with a
+// lightbulb logo. The sprite is rasterised from simple shapes onto a 40x48
+// grid; every shape gets a one-pixel outline so the pixel art reads crisply.
+const SPRITE_W = 40;
+const SPRITE_H = 48;
+const SPRITE_PX = 5; // on-screen size of one sprite pixel
+
+const COL = {
+  outline: '#2a1f40',
+  hair: '#eceaf6',
+  hairHi: '#ffffff',
+  hairShade: '#bdb5d6',
+  skin: '#f3cdb0',
+  skinShade: '#dfae8f',
+  blush: '#f0a0a6',
+  mouth: '#7a3b45',
+  shell: '#211a36',
+  shellHi: '#3b2f5e',
+  visor: '#5b21b6',
+  visorHi: '#7c3aed',
   strip: '#a78bfa',
   stripLit: '#f5f3ff',
-  hoodie: '#17131f',
-  hoodieShade: '#0d0a14',
-  hoodieEdge: '#2a2338',
+  glint: '#ffffff',
+  hoodie: '#1b1626',
+  hoodieShade: '#100c18',
+  hoodieHi: '#2b2340',
   string: '#e9e6f2',
   logo: '#8b5cf6',
   logoLit: '#f5f3ff',
   bulbBase: '#a1a1aa',
-  trousers: '#211c2c',
-  shoe: '#eceaf3',
-  shoeSole: '#b9b4c8',
+  trousers: '#2a2338',
+  shoe: '#f1eff7',
+  sole: '#a59fbb',
 };
 
-// Arm angles (degrees, around the left shoulder) for each pose.
-const ARM_ANGLE = { idle: 10, raise: 78, pose: 162 };
+// Shape tests on pixel centres.
+const ellipse = (cx, cy, rx, ry) => (x, y) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+const rect = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const any = (...tests) => (x, y) => tests.some((t) => t(x, y));
 
-function Mascot({ frame, lit }) {
-  const stroke = { stroke: C.outline, strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' };
-  const armAngle = ARM_ANGLE[frame] ?? ARM_ANGLE.idle;
+function buildSprite(frame, lit) {
+  const grid = Array.from({ length: SPRITE_H }, () => Array(SPRITE_W).fill(null));
+
+  // Fill a shape; with an outline, every empty 4-neighbour becomes outline colour.
+  const draw = (test, color, outline = true) => {
+    const cells = [];
+    for (let y = 0; y < SPRITE_H; y += 1) for (let x = 0; x < SPRITE_W; x += 1) if (test(x, y)) cells.push([x, y]);
+    const inShape = new Set(cells.map(([x, y]) => y * SPRITE_W + x));
+    if (outline) {
+      for (const [x, y] of cells) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < SPRITE_W && ny < SPRITE_H && !inShape.has(ny * SPRITE_W + nx)) {
+            grid[ny][nx] = COL.outline;
+          }
+        }
+      }
+    }
+    for (const [x, y] of cells) grid[y][x] = typeof color === 'function' ? color(x, y) : color;
+  };
+  const dot = (x, y, color) => { grid[y][x] = color; };
+
+  // Legs and sneakers
+  draw(any(rect(14, 39, 18, 44), rect(21, 39, 25, 44)), (x) => (x === 18 || x === 25 ? COL.hoodieShade : COL.trousers));
+  draw(rect(12, 44, 18, 46), (x, y) => (y === 46 ? COL.sole : COL.shoe));
+  draw(rect(21, 44, 27, 46), (x, y) => (y === 46 ? COL.sole : COL.shoe));
+
+  // Hoodie body
+  draw(
+    (x, y) => y >= 27 && y <= 39 && x >= 11 && x <= 28 && !(y === 27 && (x < 13 || x > 26)),
+    (x, y) => (x <= 12 || x >= 27 ? COL.hoodieShade : y === 28 && x > 13 && x < 26 ? COL.hoodieHi : COL.hoodie),
+  );
+  // Kangaroo pocket
+  draw(rect(15, 35, 24, 37), COL.hoodieShade, false);
+  for (let x = 15; x <= 24; x += 1) dot(x, 34, COL.hoodieHi);
+  // Neck and hood collar
+  draw(rect(18, 25, 21, 27), COL.skinShade, false);
+  draw((x, y) => y >= 27 && y <= 28 && x >= 15 && x <= 24 && !(y === 27 && x >= 18 && x <= 21), COL.hoodieShade, false);
+  // Drawstrings
+  for (let y = 29; y <= 33; y += 1) { dot(15, y, COL.string); dot(24, y, COL.string); }
+  // ITC lightbulb logo: round glass on top, narrow neck, grey screw base
+  const bulb = lit ? COL.logoLit : COL.logo;
+  [[19, 29], [20, 29], [18, 30], [19, 30], [20, 30], [21, 30], [18, 31], [19, 31], [20, 31], [21, 31], [19, 32], [20, 32]]
+    .forEach(([x, y]) => dot(x, y, bulb));
+  dot(19, 33, COL.bulbBase);
+  dot(20, 33, COL.bulbBase);
+
+  // Right arm (always down) and the left arm for idle / raise
+  draw(rect(28, 28, 30, 36), (x) => (x === 30 ? COL.hoodieShade : COL.hoodie));
+  draw(ellipse(29.5, 38, 1.7, 1.6), COL.skin);
+  if (frame === 'idle') {
+    draw(rect(9, 28, 11, 36), (x) => (x === 9 ? COL.hoodieShade : COL.hoodie));
+    draw(ellipse(10.5, 38, 1.7, 1.6), COL.skin);
+  } else if (frame === 'raise') {
+    draw(rect(3, 28, 11, 30), (x, y) => (y === 30 ? COL.hoodieShade : COL.hoodie));
+    draw(ellipse(2, 29.5, 1.6, 1.8), COL.skin);
+  }
+
+  // Head
+  draw(ellipse(20, 18.5, 10.2, 8.6), (x, y) => (y >= 24 && (x <= 12 || x >= 27) ? COL.skinShade : COL.skin));
+
+  // Hair: a fluffy mop of round puffs bulging above the head, locks down both
+  // sides, a flick out to each side. Each puff gets a shaded underside and a
+  // highlight on its upper-left rim so the clumps read separately.
+  const puffs = [
+    ellipse(11.5, 7.5, 3.8, 3.6),
+    ellipse(16.5, 4.6, 3.9, 3.6),
+    ellipse(22.5, 3.9, 4.1, 3.6),
+    ellipse(28.2, 6.2, 3.8, 3.6),
+    ellipse(32.2, 10, 2.6, 2.8),
+  ];
+  const fringe = (x, y) => ellipse(20, 12, 12.5, 8)(x, y) && y <= 13 + (x % 3 === 0 ? 1 : 0);
+  const hair = any(
+    fringe,
+    ...puffs,
+    ellipse(34.5, 6.2, 1.5, 1.3), // flick out to the right
+    ellipse(6.8, 10.2, 1.4, 1.3), // flick out to the left
+    rect(7, 12, 9, 22),
+    rect(30, 12, 32, 22),
+    rect(8, 23, 9, 23),
+    rect(30, 23, 31, 23),
+  );
+  draw(hair, (x, y) => (x >= 30 || y >= 12 || (x <= 9 && y >= 10) ? COL.hairShade : COL.hair));
+  puffs.forEach((puff) => {
+    for (let y = 0; y < SPRITE_H; y += 1) {
+      for (let x = 0; x < SPRITE_W; x += 1) {
+        if (!puff(x, y)) continue;
+        if (!puff(x, y + 1) && hair(x, y + 1) && y < 12) grid[y][x] = COL.hairShade; // underside
+        else if (!puff(x - 1, y - 1) && !puff(x, y - 1) && x < 30) grid[y][x] = COL.hairHi; // top rim
+      }
+    }
+  });
+
+  // VR headset: strap, shell, visor, light strip
+  draw(rect(6, 15, 33, 16), COL.shell);
+  draw((x, y) => rect(10, 13, 29, 19)(x, y) && !((x === 10 || x === 29) && (y === 13 || y === 19)), (x, y) => (y === 13 ? COL.shellHi : COL.shell));
+  draw(rect(12, 14, 27, 18), (x, y) => (y === 14 ? COL.visorHi : COL.visor), false);
+  draw(rect(13, 16, 26, 16), lit ? COL.stripLit : COL.strip, false);
+  if (frame === 'pose') { dot(13, 14, COL.glint); dot(14, 14, COL.glint); }
+
+  // Face below the visor
+  dot(13, 21, COL.blush); dot(14, 21, COL.blush); dot(25, 21, COL.blush); dot(26, 21, COL.blush);
+  if (frame === 'pose') {
+    dot(18, 22, COL.mouth); dot(19, 23, COL.mouth); dot(20, 23, COL.mouth); dot(21, 22, COL.mouth);
+  } else {
+    dot(19, 23, COL.mouth); dot(20, 23, COL.mouth);
+  }
+
+  // Raised arm for the snap, in front of the hair
+  if (frame === 'pose') {
+    draw(rect(6, 15, 8, 28), (x) => (x === 6 ? COL.hoodieShade : COL.hoodie));
+    draw(ellipse(7.5, 13, 1.8, 1.9), COL.skin);
+  }
+
+  return grid;
+}
+
+/** Turns the pixel grid into SVG rects, merging horizontal runs of one colour. */
+function PixelMascot({ frame, lit }) {
+  const rects = useMemo(() => {
+    const grid = buildSprite(frame, lit);
+    const out = [];
+    grid.forEach((row, y) => {
+      let x = 0;
+      while (x < SPRITE_W) {
+        const c = row[x];
+        if (!c) { x += 1; continue; }
+        let end = x;
+        while (end + 1 < SPRITE_W && row[end + 1] === c) end += 1;
+        out.push(<rect key={`${x}-${y}`} x={x} y={y} width={end - x + 1.02} height={1.02} fill={c} />);
+        x = end + 1;
+      }
+    });
+    return out;
+  }, [frame, lit]);
 
   return (
-    <svg width="220" height="276" viewBox="0 0 220 276" aria-hidden="true" style={{ overflow: 'visible' }}>
-      <defs>
-        <linearGradient id="mascot-visor" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7c3aed" />
-          <stop offset="0.55" stopColor="#4c1d95" />
-          <stop offset="1" stopColor="#2e1065" />
-        </linearGradient>
-        <linearGradient id="mascot-hoodie" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1f1a2b" />
-          <stop offset="1" stopColor={C.hoodie} />
-        </linearGradient>
-        <radialGradient id="mascot-glow">
-          <stop offset="0" stopColor="#ede9fe" stopOpacity="0.95" />
-          <stop offset="0.45" stopColor="#a78bfa" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#7c3aed" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* Legs and sneakers */}
-      <rect x="86" y="214" width="20" height="38" rx="7" fill={C.trousers} {...stroke} />
-      <rect x="114" y="214" width="20" height="38" rx="7" fill={C.trousers} {...stroke} />
-      <path d="M78 252 q0 -10 12 -10 h12 q6 0 6 8 v6 h-30 z" fill={C.shoe} {...stroke} />
-      <path d="M142 252 q0 -10 -12 -10 h-12 q-6 0 -6 8 v6 h30 z" fill={C.shoe} {...stroke} />
-      <path d="M80 254 h27 M113 254 h27" stroke={C.shoeSole} strokeWidth="3" strokeLinecap="round" />
-
-      {/* Right arm (hangs at his side) */}
-      <g>
-        <rect x="146" y="154" width="19" height="54" rx="9.5" fill={C.hoodie} transform="rotate(-9 155 158)" {...stroke} />
-        <circle cx="161" cy="209" r="8.5" fill={C.skin} {...stroke} />
-      </g>
-
-      {/* Hoodie body */}
-      <path
-        d="M70 170 Q70 150 92 147 L128 147 Q150 150 150 170 L153 214 Q153 226 141 226 L79 226 Q67 226 67 214 Z"
-        fill="url(#mascot-hoodie)"
-        {...stroke}
-      />
-      <path d="M76 172 Q74 196 76 222" stroke={C.hoodieEdge} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      <path d="M144 172 Q146 196 144 222" stroke={C.hoodieEdge} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      {/* Kangaroo pocket */}
-      <path d="M86 204 Q110 196 134 204 L134 218 L86 218 Z" fill={C.hoodieShade} stroke={C.hoodieEdge} strokeWidth="2" strokeLinejoin="round" />
-      {/* Hood around the neck */}
-      <path d="M80 150 Q110 170 140 150 Q132 140 110 140 Q88 140 80 150 Z" fill={C.hoodieShade} {...stroke} />
-      {/* Drawstrings */}
-      <path d="M101 156 L99 182 M119 156 L121 182" stroke={C.string} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="99" cy="184" r="2.6" fill={C.string} />
-      <circle cx="121" cy="184" r="2.6" fill={C.string} />
-
-      {/* ITC lightbulb logo */}
-      {lit && <circle cx="110" cy="182" r="22" fill="url(#mascot-glow)" />}
-      <circle cx="110" cy="180" r="8" fill={lit ? C.logoLit : C.logo} style={{ transition: 'fill 0.3s' }} />
-      <rect x="105.5" y="187" width="9" height="6" rx="1.5" fill={C.bulbBase} />
-      <path d="M107 182 l3 -4 l3 4" stroke={lit ? '#a78bfa' : '#ddd6fe'} strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-
-      {/* Neck */}
-      <rect x="101" y="128" width="18" height="16" rx="5" fill={C.skinShade} />
-
-      {/* Head */}
-      <ellipse cx="110" cy="96" rx="45" ry="42" fill={C.skin} {...stroke} />
-
-      {/* White hair: soft tufted mop with locks framing the headset */}
-      <path
-        d="M63 118 C54 100 54 76 64 58 C66 46 74 38 82 36 C82 28 90 22 98 26 C102 16 116 14 120 24 C126 16 140 20 140 30 C150 30 158 40 156 50 C166 62 168 90 158 118 C154 108 152 98 150 90 C146 84 140 80 134 79 C128 84 120 84 116 78 C110 84 100 84 96 78 C90 84 82 84 78 80 C72 82 70 90 68 98 C66 106 65 112 63 118 Z"
-        fill={C.hair}
-        {...stroke}
-      />
-      <path d="M84 44 C92 40 100 42 104 48" stroke={C.hairShade} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      <path d="M118 38 C126 36 134 40 138 46" stroke={C.hairShade} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      <path d="M66 72 C64 84 64 96 66 106" stroke={C.hairShade} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      <path d="M155 70 C158 82 158 94 156 104" stroke={C.hairShade} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-
-      {/* VR headset: strap, shell, visor and light strip */}
-      <rect x="58" y="88" width="104" height="9" rx="4.5" fill={C.shell} {...stroke} />
-      <rect x="68" y="78" width="84" height="30" rx="13" fill={C.shell} {...stroke} />
-      <rect x="73" y="82.5" width="74" height="21" rx="9" fill="url(#mascot-visor)" stroke={C.shellEdge} strokeWidth="1.5" />
-      <rect
-        x="80"
-        y="91"
-        width="60"
-        height="4"
-        rx="2"
-        fill={lit ? C.stripLit : C.strip}
-        style={{ transition: 'fill 0.3s', filter: lit ? 'drop-shadow(0 0 4px #c4b5fd)' : 'none' }}
-      />
-      {frame === 'pose' && <path d="M79 86 l6 0" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.9" />}
-
-      {/* Face below the visor */}
-      <ellipse cx="86" cy="114" rx="6" ry="3.5" fill={C.blush} opacity="0.45" />
-      <ellipse cx="134" cy="114" rx="6" ry="3.5" fill={C.blush} opacity="0.45" />
-      <path
-        d={frame === 'pose' ? 'M101 115 Q110 124 119 115' : 'M103 116 Q110 121 117 116'}
-        stroke={C.mouth}
-        strokeWidth="3"
-        fill="none"
-        strokeLinecap="round"
-      />
-
-      {/* Left arm: swings out, then up beside his head for the snap */}
-      <g
-        style={{
-          transform: `rotate(${armAngle}deg)`,
-          transformOrigin: '74px 158px',
-          transformBox: 'view-box',
-          transition: 'transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1)',
-        }}
-      >
-        <rect x="64.5" y="152" width="19" height="54" rx="9.5" fill={C.hoodie} {...stroke} />
-        <path d="M66 196 h16" stroke={C.hoodieEdge} strokeWidth="2.5" strokeLinecap="round" />
-        {lit && <circle cx="74" cy="210" r="26" fill="url(#mascot-glow)" className="intro-charge" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
-        <circle cx="74" cy="209" r="8.5" fill={C.skin} {...stroke} />
-        {frame === 'pose' && <path d="M70 214 q-4 4 -2 7" stroke={C.outline} strokeWidth="2.5" fill="none" strokeLinecap="round" />}
-      </g>
+    <svg
+      width={SPRITE_W * SPRITE_PX}
+      height={SPRITE_H * SPRITE_PX}
+      viewBox={`0 0 ${SPRITE_W} ${SPRITE_H}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={{ overflow: 'visible' }}
+    >
+      {lit && (
+        <>
+          <circle cx="20" cy="31.5" r="5" fill="#c4b5fd" opacity="0.35" style={{ filter: 'blur(1.5px)' }} />
+          <circle cx="20" cy="16.5" r="11" fill="#a78bfa" opacity="0.18" style={{ filter: 'blur(2px)' }} />
+          {frame === 'pose' && (
+            <circle cx="7.5" cy="13" r="5" fill="#ddd6fe" className="intro-charge" style={{ filter: 'blur(1.6px)', transformBox: 'fill-box', transformOrigin: 'center' }} />
+          )}
+        </>
+      )}
+      {rects}
     </svg>
   );
 }
@@ -250,7 +299,7 @@ function Starfield() {
 // in order:
 //   public/intro/frame-1.png + public/intro/frame-2.png  → idle frame, then pose frame
 //   public/intro-sprite.png                              → one still image
-// Without any of these files, the built-in vector mascot is used.
+// Without any of these files, the built-in pixel-art mascot is used.
 const FRAME_SOURCES = ['/intro/frame-1.png', '/intro/frame-2.png'];
 const SINGLE_SOURCE = '/intro-sprite.png';
 
@@ -294,7 +343,7 @@ function Character({ custom, frame, charging }) {
       />
     );
   }
-  return <Mascot frame={frame} lit={charging} />;
+  return <PixelMascot frame={frame} lit={charging} />;
 }
 
 // ── Sequence ────────────────────────────────────────────────────────────────
@@ -405,28 +454,48 @@ export default function LoadingIntro() {
           </div>
 
           {/* Water surface */}
-          <div className="relative mt-10 flex justify-center">
-            <div className="absolute left-1/2 top-0 h-px w-[min(70vw,34rem)] -translate-x-1/2 bg-gradient-to-r from-transparent via-violet-300/40 to-transparent" />
-            <div className="pointer-events-none absolute left-1/2 top-0 h-24 w-[min(80vw,40rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_70%)]" />
+          <div className="relative mt-6 flex justify-center">
+            <div className="absolute left-1/2 top-0 z-10 h-px w-[min(70vw,34rem)] -translate-x-1/2 bg-gradient-to-r from-transparent via-violet-200/60 to-transparent" />
+            <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-[min(80vw,40rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.22),transparent_70%)]" />
             {/* Ripples spreading out under the character */}
-            <span className="intro-ripple absolute left-1/2 top-0 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-300/40" />
-            <span className="intro-ripple intro-ripple-2 absolute left-1/2 top-0 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-300/30" />
+            <span className="intro-ripple absolute left-1/2 top-0 z-10 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-200/45" />
+            <span className="intro-ripple intro-ripple-2 absolute left-1/2 top-0 z-10 h-3 w-40 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-200/30" />
 
-            {/* Reflection: mirrored, faded and gently wobbling */}
+            {/* Reflection: mirrored, rippled by an animated wave filter, tinted
+                violet and fading with depth */}
             <div
               aria-hidden="true"
-              className="intro-reflection pointer-events-none relative opacity-30"
+              className="pointer-events-none relative opacity-55"
               style={{
-                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 70%)',
-                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 70%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.95), rgba(0,0,0,0.35) 45%, transparent 80%)',
+                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.95), rgba(0,0,0,0.35) 45%, transparent 80%)',
               }}
             >
               <div className={charging && !bursting ? '' : 'intro-float-mirror'}>
-                <div style={{ transform: 'scaleY(-1)', filter: 'blur(0.6px) saturate(1.2)' }}>
+                <div style={{ transform: 'scaleY(-1)', filter: 'url(#intro-water)' }}>
                   <Character custom={customSprite} frame={frame} charging={charging} />
                 </div>
               </div>
+              {/* Light streaks gliding across the water */}
+              <span className="intro-shimmer absolute left-[18%] top-[14%] h-[2px] w-12 bg-violet-100/50" />
+              <span className="intro-shimmer intro-shimmer-2 absolute left-[52%] top-[30%] h-[2px] w-16 bg-violet-100/40" />
+              <span className="intro-shimmer intro-shimmer-3 absolute left-[30%] top-[48%] h-[2px] w-10 bg-violet-100/30" />
             </div>
+
+            {/* Wave filter used by the reflection */}
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <filter id="intro-water" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="turbulence" baseFrequency="0.008 0.14" numOctaves="1" seed="3" result="waves">
+                  <animate attributeName="baseFrequency" dur="4s" values="0.008 0.14;0.011 0.18;0.008 0.14" repeatCount="indefinite" />
+                </feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="waves" scale="7" xChannelSelector="R" yChannelSelector="B" result="rippled" />
+                <feColorMatrix
+                  in="rippled"
+                  type="matrix"
+                  values="0.55 0 0 0 0.10  0 0.45 0 0 0.04  0 0 0.8 0 0.20  0 0 0 1 0"
+                />
+              </filter>
+            </svg>
           </div>
         </div>
       </div>

@@ -166,3 +166,12 @@ select option {
 }
 .intro-ripple { animation: intro-ripple 2.4s ease-out infinite; }
 .intro-ripple-2 { animation-delay: 1.2s; }
+
+/* Light streaks gliding across the intro's water reflection */
+@keyframes intro-shimmer {
+  0%, 100% { transform: translateX(-10px); opacity: 0; }
+  50% { transform: translateX(10px); opacity: 1; }
+}
+.intro-shimmer { animation: intro-shimmer 3s ease-in-out infinite; }
+.intro-shimmer-2 { animation-delay: 1s; animation-duration: 3.6s; }
+.intro-shimmer-3 { animation-delay: 2s; animation-duration: 2.8s; }
