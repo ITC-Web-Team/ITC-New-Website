@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Loading intro shown once per full page load.
  *
- *  1. "appear"  – the ITC mascot (white hair, VR headset, black hoodie) pops in.
+ *  1. "appear"  – the ITC bulb-bot pops in and bobs.
  *  2. "raise"   – it lifts its arm.
- *  3. "charge"  – his hand, visor and hoodie logo charge with light.
+ *  3. "charge"  – hand and antenna bulb charge with light.
  *  4. "burst"   – a purple starfield bursts out from the hand and fills the screen,
  *                 the ITC logo glows in the middle.
  *  5. "fade"    – the whole overlay fades away to reveal the site.
@@ -16,203 +16,122 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * motion get a short fade only.
  */
 
-// ── Mascot ──────────────────────────────────────────────────────────────────
-// Original chibi pixel-art mascot: an ITC student with a fluffy mop of white
-// hair, a VR headset with a glowing purple visor, and a black ITC hoodie with a
-// lightbulb logo. The sprite is rasterised from simple shapes onto a 40x48
-// grid; every shape gets a one-pixel outline so the pixel art reads crisply.
-const SPRITE_W = 40;
-const SPRITE_H = 48;
-const SPRITE_PX = 5; // on-screen size of one sprite pixel
-
-const COL = {
-  outline: '#2a1f40',
-  hair: '#eceaf6',
-  hairHi: '#ffffff',
-  hairShade: '#bdb5d6',
-  skin: '#f3cdb0',
-  skinShade: '#dfae8f',
-  blush: '#f0a0a6',
-  mouth: '#7a3b45',
-  shell: '#211a36',
-  shellHi: '#3b2f5e',
-  visor: '#5b21b6',
-  visorHi: '#7c3aed',
-  strip: '#a78bfa',
-  stripLit: '#f5f3ff',
-  glint: '#ffffff',
-  hoodie: '#1b1626',
-  hoodieShade: '#100c18',
-  hoodieHi: '#2b2340',
-  string: '#e9e6f2',
-  logo: '#8b5cf6',
-  logoLit: '#f5f3ff',
-  bulbBase: '#a1a1aa',
-  trousers: '#2a2338',
-  shoe: '#f1eff7',
-  sole: '#a59fbb',
+// ── Sprite ──────────────────────────────────────────────────────────────────
+// Original pixel-art mascot: a little robot whose antenna is the ITC lightbulb.
+const PALETTE = {
+  K: '#140b24', // outline
+  P: '#6d28d9', // body
+  p: '#4c1d95', // body shade
+  L: '#c4b5fd', // lavender panel
+  S: '#1a0f2e', // visor
+  E: '#e9d5ff', // eyes
+  M: '#a78bfa', // mouth
+  G: '#a1a1aa', // metal
+  B: '#facc15', // bulb (unlit)
+  W: '#ffffff',
 };
 
-// Shape tests on pixel centres.
-const ellipse = (cx, cy, rx, ry) => (x, y) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
-const rect = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-const any = (...tests) => (x, y) => tests.some((t) => t(x, y));
+// 18 columns x 21 rows. '.' is transparent.
+const HEAD_TOP = [
+  '........BB........',
+  '.......BBBB.......',
+  '........GG........',
+  '...KKKKKKKKKKKK...',
+  '..KLLLLLLLLLLLLK..',
+  '..KLSSSSSSSSSSLK..',
+];
+const EYES_OPEN = '..KLSEESSSSEESLK..';
+const EYES_FOCUS = '..KLSSSSSSSSSSLK..';
+const EYES_FOCUS_LINE = '..KLEEESSSSEEELK..';
 
-function buildSprite(frame, lit) {
-  const grid = Array.from({ length: SPRITE_H }, () => Array(SPRITE_W).fill(null));
-
-  // Fill a shape; with an outline, every empty 4-neighbour becomes outline colour.
-  const draw = (test, color, outline = true) => {
-    const cells = [];
-    for (let y = 0; y < SPRITE_H; y += 1) for (let x = 0; x < SPRITE_W; x += 1) if (test(x, y)) cells.push([x, y]);
-    const inShape = new Set(cells.map(([x, y]) => y * SPRITE_W + x));
-    if (outline) {
-      for (const [x, y] of cells) {
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx >= 0 && ny >= 0 && nx < SPRITE_W && ny < SPRITE_H && !inShape.has(ny * SPRITE_W + nx)) {
-            grid[ny][nx] = COL.outline;
-          }
-        }
-      }
-    }
-    for (const [x, y] of cells) grid[y][x] = typeof color === 'function' ? color(x, y) : color;
-  };
-  const dot = (x, y, color) => { grid[y][x] = color; };
-
-  // Legs and sneakers
-  draw(any(rect(14, 39, 18, 44), rect(21, 39, 25, 44)), (x) => (x === 18 || x === 25 ? COL.hoodieShade : COL.trousers));
-  draw(rect(12, 44, 18, 46), (x, y) => (y === 46 ? COL.sole : COL.shoe));
-  draw(rect(21, 44, 27, 46), (x, y) => (y === 46 ? COL.sole : COL.shoe));
-
-  // Hoodie body
-  draw(
-    (x, y) => y >= 27 && y <= 39 && x >= 11 && x <= 28 && !(y === 27 && (x < 13 || x > 26)),
-    (x, y) => (x <= 12 || x >= 27 ? COL.hoodieShade : y === 28 && x > 13 && x < 26 ? COL.hoodieHi : COL.hoodie),
-  );
-  // Kangaroo pocket
-  draw(rect(15, 35, 24, 37), COL.hoodieShade, false);
-  for (let x = 15; x <= 24; x += 1) dot(x, 34, COL.hoodieHi);
-  // Neck and hood collar
-  draw(rect(18, 25, 21, 27), COL.skinShade, false);
-  draw((x, y) => y >= 27 && y <= 28 && x >= 15 && x <= 24 && !(y === 27 && x >= 18 && x <= 21), COL.hoodieShade, false);
-  // Drawstrings
-  for (let y = 29; y <= 33; y += 1) { dot(15, y, COL.string); dot(24, y, COL.string); }
-  // ITC lightbulb logo: round glass on top, narrow neck, grey screw base
-  const bulb = lit ? COL.logoLit : COL.logo;
-  [[19, 29], [20, 29], [18, 30], [19, 30], [20, 30], [21, 30], [18, 31], [19, 31], [20, 31], [21, 31], [19, 32], [20, 32]]
-    .forEach(([x, y]) => dot(x, y, bulb));
-  dot(19, 33, COL.bulbBase);
-  dot(20, 33, COL.bulbBase);
-
-  // Right arm (always down) and the left arm for idle / raise
-  draw(rect(28, 28, 30, 36), (x) => (x === 30 ? COL.hoodieShade : COL.hoodie));
-  draw(ellipse(29.5, 38, 1.7, 1.6), COL.skin);
-  if (frame === 'idle') {
-    draw(rect(9, 28, 11, 36), (x) => (x === 9 ? COL.hoodieShade : COL.hoodie));
-    draw(ellipse(10.5, 38, 1.7, 1.6), COL.skin);
-  } else if (frame === 'raise') {
-    draw(rect(3, 28, 11, 30), (x, y) => (y === 30 ? COL.hoodieShade : COL.hoodie));
-    draw(ellipse(2, 29.5, 1.6, 1.8), COL.skin);
-  }
-
-  // Head
-  draw(ellipse(20, 18.5, 10.2, 8.6), (x, y) => (y >= 24 && (x <= 12 || x >= 27) ? COL.skinShade : COL.skin));
-
-  // Hair: a fluffy mop of round puffs bulging above the head, locks down both
-  // sides, a flick out to each side. Each puff gets a shaded underside and a
-  // highlight on its upper-left rim so the clumps read separately.
-  const puffs = [
-    ellipse(11.5, 7.5, 3.8, 3.6),
-    ellipse(16.5, 4.6, 3.9, 3.6),
-    ellipse(22.5, 3.9, 4.1, 3.6),
-    ellipse(28.2, 6.2, 3.8, 3.6),
-    ellipse(32.2, 10, 2.6, 2.8),
+function head(focused) {
+  return [
+    ...HEAD_TOP,
+    focused ? EYES_FOCUS_LINE : EYES_OPEN,
+    focused ? EYES_FOCUS : EYES_OPEN,
+    '..KLSSSSMMSSSSLK..',
+    '..KLLLLLLLLLLLLK..',
+    '...KKKKKKKKKKKK...',
   ];
-  const fringe = (x, y) => ellipse(20, 12, 12.5, 8)(x, y) && y <= 13 + (x % 3 === 0 ? 1 : 0);
-  const hair = any(
-    fringe,
-    ...puffs,
-    ellipse(34.5, 6.2, 1.5, 1.3), // flick out to the right
-    ellipse(6.8, 10.2, 1.4, 1.3), // flick out to the left
-    rect(7, 12, 9, 22),
-    rect(30, 12, 32, 22),
-    rect(8, 23, 9, 23),
-    rect(30, 23, 31, 23),
-  );
-  draw(hair, (x, y) => (x >= 30 || y >= 12 || (x <= 9 && y >= 10) ? COL.hairShade : COL.hair));
-  puffs.forEach((puff) => {
-    for (let y = 0; y < SPRITE_H; y += 1) {
-      for (let x = 0; x < SPRITE_W; x += 1) {
-        if (!puff(x, y)) continue;
-        if (!puff(x, y + 1) && hair(x, y + 1) && y < 12) grid[y][x] = COL.hairShade; // underside
-        else if (!puff(x - 1, y - 1) && !puff(x, y - 1) && x < 30) grid[y][x] = COL.hairHi; // top rim
-      }
-    }
-  });
-
-  // VR headset: strap, shell, visor, light strip
-  draw(rect(6, 15, 33, 16), COL.shell);
-  draw((x, y) => rect(10, 13, 29, 19)(x, y) && !((x === 10 || x === 29) && (y === 13 || y === 19)), (x, y) => (y === 13 ? COL.shellHi : COL.shell));
-  draw(rect(12, 14, 27, 18), (x, y) => (y === 14 ? COL.visorHi : COL.visor), false);
-  draw(rect(13, 16, 26, 16), lit ? COL.stripLit : COL.strip, false);
-  if (frame === 'pose') { dot(13, 14, COL.glint); dot(14, 14, COL.glint); }
-
-  // Face below the visor
-  dot(13, 21, COL.blush); dot(14, 21, COL.blush); dot(25, 21, COL.blush); dot(26, 21, COL.blush);
-  if (frame === 'pose') {
-    dot(18, 22, COL.mouth); dot(19, 23, COL.mouth); dot(20, 23, COL.mouth); dot(21, 22, COL.mouth);
-  } else {
-    dot(19, 23, COL.mouth); dot(20, 23, COL.mouth);
-  }
-
-  // Raised arm for the snap, in front of the hair
-  if (frame === 'pose') {
-    draw(rect(6, 15, 8, 28), (x) => (x === 6 ? COL.hoodieShade : COL.hoodie));
-    draw(ellipse(7.5, 13, 1.8, 1.9), COL.skin);
-  }
-
-  return grid;
 }
 
-/** Turns the pixel grid into SVG rects, merging horizontal runs of one colour. */
-function PixelMascot({ frame, lit }) {
-  const rects = useMemo(() => {
-    const grid = buildSprite(frame, lit);
-    const out = [];
-    grid.forEach((row, y) => {
-      let x = 0;
-      while (x < SPRITE_W) {
-        const c = row[x];
-        if (!c) { x += 1; continue; }
-        let end = x;
-        while (end + 1 < SPRITE_W && row[end + 1] === c) end += 1;
-        out.push(<rect key={`${x}-${y}`} x={x} y={y} width={end - x + 1.02} height={1.02} fill={c} />);
-        x = end + 1;
-      }
-    });
-    return out;
-  }, [frame, lit]);
+const LEGS = [
+  '....KPPPKKPPPK....',
+  '....KGGGK.KGGGK...',
+  '....KKKKK.KKKKK...',
+];
 
+// Arms down.
+const FRAME_IDLE = [
+  ...head(false),
+  '.......KGGK.......',
+  '...KKKKKKKKKKKK...',
+  '..KPPPPPPPPPPPPK..',
+  '..KPpPPPLLPPPpPK..',
+  '..KPpPLLLLLLPpPK..',
+  '..KPpPPPLLPPPpPK..',
+  '..KGKPPPPPPPPKGK..',
+  ...LEGS,
+];
+
+// Left arm lifted out to the side.
+const FRAME_RAISE = [
+  ...head(false),
+  '.......KGGK.......',
+  'GG.KKKKKKKKKKKK...',
+  'GKPPPPPPPPPPPPPK..',
+  '..KPpPPPLLPPPpPK..',
+  '...KpPLLLLLLPpPK..',
+  '...KpPPPLLPPPpPK..',
+  '...KPPPPPPPPPKGK..',
+  ...LEGS,
+];
+
+// Left arm raised high beside the head, hand up for the snap.
+const FRAME_POSE = (() => {
+  const rows = [...head(true)];
+  // Arm up the left side of the head, hand at the top.
+  rows[2] = 'GG......GG........';
+  rows[3] = 'GGKKKKKKKKKKKKK...'.slice(0, 2) + rows[3].slice(2);
+  for (let r = 4; r <= 10; r += 1) rows[r] = 'KP' + rows[r].slice(2);
+  return [
+    ...rows,
+    'KP.....KGGK.......',
+    'KPKKKKKKKKKKKKK...',
+    '.KPPPPPPPPPPPPPK..',
+    '..KPpPPPLLPPPpPK..',
+    '...KpPLLLLLLPpPK..',
+    '...KpPPPLLPPPpPK..',
+    '...KPPPPPPPPPKGK..',
+    ...LEGS,
+  ];
+})();
+
+const FRAMES = { idle: FRAME_IDLE, raise: FRAME_RAISE, pose: FRAME_POSE };
+const COLS = 18;
+const ROWS = FRAME_IDLE.length;
+const PX = 12; // size of one sprite pixel on screen
+
+function Sprite({ frame, bulbLit }) {
+  const rows = FRAMES[frame];
+  const rects = [];
+  rows.forEach((row, y) => {
+    for (let x = 0; x < COLS; x += 1) {
+      const c = row[x];
+      if (!c || c === '.') continue;
+      let fill = PALETTE[c];
+      if (c === 'B' && bulbLit) fill = '#fff7c2';
+      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />);
+    }
+  });
   return (
     <svg
-      width={SPRITE_W * SPRITE_PX}
-      height={SPRITE_H * SPRITE_PX}
-      viewBox={`0 0 ${SPRITE_W} ${SPRITE_H}`}
+      width={COLS * PX}
+      height={ROWS * PX}
+      viewBox={`0 0 ${COLS} ${ROWS}`}
       shapeRendering="crispEdges"
       aria-hidden="true"
-      style={{ overflow: 'visible' }}
     >
-      {lit && (
-        <>
-          <circle cx="20" cy="31.5" r="5" fill="#c4b5fd" opacity="0.35" style={{ filter: 'blur(1.5px)' }} />
-          <circle cx="20" cy="16.5" r="11" fill="#a78bfa" opacity="0.18" style={{ filter: 'blur(2px)' }} />
-          {frame === 'pose' && (
-            <circle cx="7.5" cy="13" r="5" fill="#ddd6fe" className="intro-charge" style={{ filter: 'blur(1.6px)', transformBox: 'fill-box', transformOrigin: 'center' }} />
-          )}
-        </>
-      )}
       {rects}
     </svg>
   );
@@ -299,7 +218,7 @@ function Starfield() {
 // in order:
 //   public/intro/frame-1.png + public/intro/frame-2.png  → idle frame, then pose frame
 //   public/intro-sprite.png                              → one still image
-// Without any of these files, the built-in pixel-art mascot is used.
+// Without any of these files, the built-in robot is used.
 const FRAME_SOURCES = ['/intro/frame-1.png', '/intro/frame-2.png'];
 const SINGLE_SOURCE = '/intro-sprite.png';
 
@@ -312,7 +231,7 @@ function probe(src) {
   });
 }
 
-/** Returns null (use the built-in mascot), or { idle, pose } image URLs. */
+/** Returns null (use robot), or { idle, pose } image URLs. */
 function useCustomSprite() {
   const [sprite, setSprite] = useState(null);
   useEffect(() => {
@@ -332,7 +251,7 @@ function useCustomSprite() {
   return sprite;
 }
 
-/** The character itself: custom artwork if provided, otherwise the built-in mascot. */
+/** The character itself: custom artwork if provided, otherwise the robot. */
 function Character({ custom, frame, charging }) {
   if (custom) {
     return (
@@ -340,10 +259,11 @@ function Character({ custom, frame, charging }) {
         src={frame === 'idle' ? custom.idle : custom.pose}
         alt=""
         className="relative block h-64 w-auto max-w-[70vw] object-contain"
+        style={{ imageRendering: 'pixelated' }}
       />
     );
   }
-  return <PixelMascot frame={frame} lit={charging} />;
+  return <Sprite frame={frame} bulbLit={charging} />;
 }
 
 // ── Sequence ────────────────────────────────────────────────────────────────
@@ -443,13 +363,20 @@ export default function LoadingIntro() {
         <div className={stage === 'appear' ? 'intro-pop' : ''}>
           {/* Character (floats up and down) */}
           <div className={`relative flex justify-center ${charging && !bursting ? 'intro-shake' : 'intro-float'}`}>
-            {customSprite && (
+            {!customSprite && (
               <span
-                className={`pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400/60 blur-2xl transition-opacity duration-300 ${
-                  charging ? 'intro-charge opacity-100' : 'opacity-0'
+                className={`pointer-events-none absolute left-1/2 top-0 h-14 w-14 -translate-x-1/2 -translate-y-1/3 rounded-full bg-yellow-200/60 blur-xl transition-opacity duration-300 ${
+                  charging ? 'opacity-100' : 'opacity-0'
                 }`}
               />
             )}
+            <span
+              className={`pointer-events-none absolute rounded-full blur-2xl transition-opacity duration-300 ${
+                customSprite
+                  ? 'left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 bg-violet-400/60'
+                  : '-left-3 top-3 h-14 w-14 bg-violet-300 blur-lg'
+              } ${charging ? 'intro-charge opacity-100' : 'opacity-0'}`}
+            />
             <Character custom={customSprite} frame={frame} charging={charging} />
           </div>
 
