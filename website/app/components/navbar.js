@@ -21,11 +21,11 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="fixed inset-x-5 top-5 z-50 sm:inset-x-8 sm:top-6">
-      <div className="mx-auto flex max-w-7xl items-center justify-between">
-
-        {/* Logo */}
-        <Link href="/" aria-label="ITC Home">
+    <header>
+      {/* Logo — sits at the top of the page and scrolls away with it */}
+      <div className="pointer-events-none absolute inset-x-5 top-5 z-50 sm:inset-x-8 sm:top-6">
+        <div className="mx-auto max-w-7xl">
+        <Link href="/" aria-label="ITC Home" className="pointer-events-auto inline-block">
           <Image
             src="/itc-logo.png"
             alt="ITC Logo"
@@ -35,9 +35,11 @@ export default function Navbar() {
             className="transition-opacity hover:opacity-75"
           />
         </Link>
+        </div>
+      </div>
 
-        {/* Expanding pill nav */}
-        <nav className="group relative" aria-label="Main navigation">
+        {/* Expanding pill nav — stays pinned to the top-right corner */}
+        <nav className="group fixed right-4 top-5 z-50 sm:right-5 sm:top-6" aria-label="Main navigation">
           {/*
             Collapsed → rounded pill, just shows the menu icon
             Expanded  → wide bar, shows all links + CONTACT, icon fades out
@@ -105,8 +107,6 @@ export default function Navbar() {
 
           </div>
         </nav>
-
-      </div>
     </header>
   );
 }
