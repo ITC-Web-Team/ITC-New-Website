@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { memo, useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Spline from '@/app/components/OptimizedSpline';
 import ITC from './components/ITC';
@@ -207,6 +207,7 @@ export default function Home() {
       {/* ══ ABOUT SPLINE — fixed, interactive, scroll-aware background ═══════════ */}
       <div ref={homeBgRef} className="fixed inset-0 z-0 pointer-events-auto">
         <Spline
+          paused={scrollProgress < 0.15}
           scene="https://prod.spline.design/DeRwt5-Ygauh9zYX/scene.splinecode"
           style={{ width: '100%', height: '100%', transform: 'scale(1.02)', pointerEvents: 'auto' }}
         />
@@ -258,6 +259,24 @@ export default function Home() {
         </div>
       </section>
 
+      <BelowFold
+        clubs={clubs}
+        techTeams={techTeams}
+        achievements={achievements}
+        interIITs={interIITs}
+        workReports={workReports}
+      />
+
+      <Footer />
+    </main>
+  );
+}
+
+// Everything below the hero. Memoised so the hero's per-frame scroll animation
+// doesn't re-render all of these sections on every frame.
+const BelowFold = memo(function BelowFold({ clubs, techTeams, achievements, interIITs, workReports }) {
+  return (
+    <>
       {/* Everything below the hero sits on a dark scrim so text stays readable over the 3D scene */}
       <div className="relative z-10 bg-[linear-gradient(180deg,rgba(10,5,20,0)_0%,rgba(10,5,20,0.8)_10rem,rgba(8,4,16,0.92)_100%)]">
 
@@ -376,11 +395,9 @@ export default function Home() {
           </section>
         )}
       </div>
-
-      <Footer />
-    </main>
+    </>
   );
-}
+});
 
 function ExploreCard({ className = '', href, title, text, cta, items, countLabel, preview }) {
   const logos = (items || []).filter((item) => item.logo);
