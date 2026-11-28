@@ -16,11 +16,11 @@ export function PageShell({ children, className = '' }) {
 export function PageHeader({ title, description, children }) {
   return (
     <header className="mb-14 max-w-4xl sm:mb-16">
-      <h1 className="text-6xl font-semibold tracking-tight text-white sm:text-7xl lg:text-8xl">
+      <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl">
         {title}
       </h1>
       {description && (
-        <p className="mt-6 max-w-3xl text-lg leading-relaxed text-violet-100/70 sm:text-xl lg:text-2xl lg:leading-relaxed">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-violet-100/70 sm:text-lg lg:text-xl lg:leading-relaxed">
           {description}
         </p>
       )}
@@ -45,11 +45,11 @@ export function PageIntro({ title, description, scrollLabel, targetId, children 
   return (
     <div className="flex min-h-[calc(100svh-9rem)] flex-col pb-10">
       <header className="flex max-w-4xl flex-1 flex-col justify-center py-10">
-        <h1 className="text-6xl font-semibold tracking-tight text-white sm:text-7xl lg:text-8xl xl:text-9xl">
+        <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl xl:text-8xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-6 max-w-3xl text-lg leading-relaxed text-violet-100/75 sm:text-xl lg:text-2xl lg:leading-relaxed">
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-violet-100/75 sm:text-lg lg:text-xl lg:leading-relaxed">
             {description}
           </p>
         )}
