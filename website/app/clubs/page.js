@@ -274,45 +274,10 @@ export default function ClubsPage() {
           })}
         </div>
 
-        {/* Previous button */}
-        <button
-          type="button"
-          onClick={previousClub}
-          disabled={activeIndex === 0}
-          aria-label="Previous club"
-          className="absolute left-3 top-1/2 z-40 -translate-y-1/2 rounded-full border border-white/15 bg-black/60 p-3 text-white backdrop-blur-md opacity-0 transition hover:bg-white/15 hover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:hover:opacity-30 [@media(hover:none)]:opacity-100 [@media(hover:none)]:disabled:opacity-30 sm:left-6"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-
-        {/* Next button */}
-        <button
-          type="button"
-          onClick={nextClub}
-          disabled={activeIndex === totalClubs - 1}
-          aria-label="Next club"
-          className="absolute right-3 top-1/2 z-40 -translate-y-1/2 rounded-full border border-white/15 bg-black/60 p-3 text-white backdrop-blur-md opacity-0 transition hover:bg-white/15 hover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed disabled:hover:opacity-30 [@media(hover:none)]:opacity-100 [@media(hover:none)]:disabled:opacity-30 sm:right-6"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
+        {/* Edge zones: a thin bar marks each side; hovering anywhere along the
+            edge reveals the arrow, and the whole strip is clickable. */}
+        <EdgeNav side="left" label="Previous club" onClick={previousClub} disabled={activeIndex === 0} />
+        <EdgeNav side="right" label="Next club" onClick={nextClub} disabled={activeIndex === totalClubs - 1} />
 
         {/* Slide indicator with position counter */}
         <div className="absolute bottom-5 left-1/2 z-40 flex max-w-[85%] -translate-x-1/2 items-center justify-center gap-2">
@@ -360,5 +325,50 @@ export default function ClubsPage() {
 
       <Footer />
     </main>
+  );
+}
+
+function EdgeNav({ side, label, onClick, disabled }) {
+  const left = side === 'left';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={`group/edge absolute bottom-16 top-0 z-40 flex w-24 items-center disabled:pointer-events-none disabled:opacity-0 sm:w-28 ${
+        left ? 'left-0 justify-start pl-4' : 'right-0 justify-end pr-4'
+      }`}
+    >
+      {/* Soft gradient that fades in along the edge on hover */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/edge:opacity-100 group-focus-visible/edge:opacity-100 ${
+          left
+            ? 'bg-gradient-to-r from-violet-950/60 via-violet-950/20 to-transparent'
+            : 'bg-gradient-to-l from-violet-950/60 via-violet-950/20 to-transparent'
+        }`}
+      />
+
+      {/* Always-visible vertical marker on the edge */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-1/2 h-16 w-1 -translate-y-1/2 rounded-full bg-violet-200/45 transition-all duration-300 group-hover/edge:h-24 group-hover/edge:bg-violet-300/70 ${
+          left ? 'left-2' : 'right-2'
+        }`}
+      />
+
+      {/* Arrow slides out from the edge on hover */}
+      <span
+        aria-hidden="true"
+        className={`relative flex h-12 w-12 items-center justify-center rounded-full border border-violet-300/30 bg-[#110a1f]/80 text-white opacity-0 backdrop-blur-md transition-all duration-300 group-hover/edge:translate-x-0 group-hover/edge:opacity-100 group-focus-visible/edge:translate-x-0 group-focus-visible/edge:opacity-100 [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100 ${
+          left ? '-translate-x-3' : 'translate-x-3'
+        }`}
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d={left ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
+        </svg>
+      </span>
+    </button>
   );
 }
