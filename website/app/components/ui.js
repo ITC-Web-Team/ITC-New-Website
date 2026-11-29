@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import GojoPeekWrapper from './GojoPeek';
 
 // ─── Layout ────────────────────────────────────────────────────────────────
 
@@ -149,43 +150,45 @@ function PersonPhoto({ name, image }) {
 }
 
 /** Profile card used for the Team and Cabinet pages. */
-export function PersonCard({ name, role, image, email, phone, linkedin, instagram }) {
+export function PersonCard({ name, role, image, email, phone, linkedin, instagram, gojoPeek = true }) {
   return (
-    <article className="card flex flex-col overflow-hidden">
-      <div className="aspect-[4/5] w-full overflow-hidden border-b border-violet-300/[0.1]">
-        <PersonPhoto name={name} image={image} />
-      </div>
+    <GojoPeekWrapper enabled={gojoPeek} className="h-full">
+      <article className="card relative z-10 flex h-full flex-col overflow-hidden hover:border-violet-400/45">
+        <div className="aspect-[4/5] w-full overflow-hidden border-b border-violet-300/[0.1]">
+          <PersonPhoto name={name} image={image} />
+        </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        {name && <h2 className="text-lg font-semibold leading-snug text-white">{name}</h2>}
-        {role && <p className="mt-1 text-sm text-violet-100/60">{role}</p>}
+        <div className="flex flex-1 flex-col p-5">
+          {name && <h2 className="text-lg font-semibold leading-snug text-white">{name}</h2>}
+          {role && <p className="mt-1 text-sm text-violet-100/60">{role}</p>}
 
-        {(email || phone || linkedin || instagram) && (
-          <div className="mt-auto flex items-center gap-2 pt-5">
-            {email && (
-              <a href={`mailto:${email}`} className="icon-btn" aria-label={`Email ${name}`} title={email}>
-                <MailIcon className="h-4 w-4" />
-              </a>
-            )}
-            {phone && (
-              <a href={`tel:${phone}`} className="icon-btn" aria-label={`Call ${name}`} title={phone}>
-                <PhoneIcon className="h-4 w-4" />
-              </a>
-            )}
-            {linkedin && (
-              <a href={linkedin} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={`${name} on LinkedIn`}>
-                <LinkedInIcon className="h-4 w-4" />
-              </a>
-            )}
-            {instagram && (
-              <a href={instagram} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={`${name} on Instagram`}>
-                <InstagramIcon className="h-4 w-4" />
-              </a>
-            )}
-          </div>
-        )}
-      </div>
-    </article>
+          {(email || phone || linkedin || instagram) && (
+            <div className="mt-auto flex items-center gap-2 pt-5">
+              {email && (
+                <a href={`mailto:${email}`} className="icon-btn" aria-label={`Email ${name}`} title={email}>
+                  <MailIcon className="h-4 w-4" />
+                </a>
+              )}
+              {phone && (
+                <a href={`tel:${phone}`} className="icon-btn" aria-label={`Call ${name}`} title={phone}>
+                  <PhoneIcon className="h-4 w-4" />
+                </a>
+              )}
+              {linkedin && (
+                <a href={linkedin} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={`${name} on LinkedIn`}>
+                  <LinkedInIcon className="h-4 w-4" />
+                </a>
+              )}
+              {instagram && (
+                <a href={instagram} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label={`${name} on Instagram`}>
+                  <InstagramIcon className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    </GojoPeekWrapper>
   );
 }
 
