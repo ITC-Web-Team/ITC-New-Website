@@ -104,7 +104,8 @@ class TechStackViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class CabinetViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Cabinet.objects.all().order_by('priority')
+    # Lower priority number first; name breaks ties so the order is stable.
+    queryset = Cabinet.objects.all().order_by('priority', 'name', 'id')
     serializer_class = CabinetSerializer
 
 

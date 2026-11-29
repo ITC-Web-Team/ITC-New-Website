@@ -139,9 +139,25 @@ export async function fetchPortals() {
 /**
  * Fetch all cabinet members
  */
+// Lower priority number first, then name. Applied on the client as well, so the
+// order is right even if the backend returns members unsorted or with ties.
+export function sortByPriority(list) {
+  const items = Array.isArray(list) ? list : list?.results || [];
+  const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  // Array.prototype.sort is stable, so items without a priority keep the
+  // backend's order.
+  return [...items].sort((a, b) => {
+    const pa = num(a?.priority);
+    const pb = num(b?.priority);
+    if (pa === null || pb === null) return 0;
+    if (pa !== pb) return pa - pb;
+    return String(a?.name || '').localeCompare(String(b?.name || ''));
+  });
+}
+
 export async function fetchCabinet() {
   try {
-    return await fetchAPI('/cabinet/');
+    return sortByPriority(await fetchAPI('/cabinet/'));
   } catch (err) {
     console.warn(`fetchCabinet failed:`, err);
     return [];
@@ -210,7 +226,7 @@ export async function fetchEvents() {
 export async function fetchTeam() {
   try {
     const data = await fetchAPI('/team/');
-    return Array.isArray(data) ? data : data.results || [];
+    return sortByPriority(data);
   } catch (err) {
     console.warn(`fetchTeam failed:`, err);
     return [];

@@ -92,4 +92,4 @@ class EventSerializer(serializers.ModelSerializer):
 class TeamMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeamMember
-        fields = ['id', 'name', 'post', 'email', 'linkedin', 'instagram', 'image']
+        fields = ['id', 'name', 'post', 'priority', 'email', 'linkedin', 'instagram', 'image']
