@@ -217,3 +217,17 @@ select option {
     opacity: 0;
   }
 }
+
+/* Intro robot: secondary motion for each part, stepped one sprite pixel at a
+   time so it reads as pixel-art animation rather than a sliding image */
+@keyframes rb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+@keyframes rb-sway { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+.rb-body { animation: rb-bob 0.9s steps(1) infinite; }
+.rb-head { animation: rb-bob 0.9s steps(1) infinite; animation-delay: 0.15s; }
+.rb-antenna { animation: rb-sway 0.9s steps(1) infinite; animation-delay: 0.3s; }
+.rb-arm-r { animation: rb-bob 0.9s steps(1) infinite; animation-delay: 0.3s; }
+.rb-arm-l { animation: rb-bob 0.9s steps(1) infinite; animation-delay: 0.45s; }
+.rb-thruster { animation: rb-bob 0.9s steps(1) infinite; animation-delay: 0.05s; }
+@media (prefers-reduced-motion: reduce) {
+  .rb-body, .rb-head, .rb-antenna, .rb-arm-r, .rb-arm-l, .rb-thruster { animation: none; }
+}
