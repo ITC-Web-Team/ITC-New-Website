@@ -7,7 +7,7 @@ const EDGE_CONFIG = {
     pocketClass: 'bottom-[calc(100%-1px)] -translate-x-1/2 h-[84px] w-[96px]',
     slidePosClass: 'bottom-0 left-1/2',
     hidden: 'translate(-50%, 100%)',
-    shown: 'translate(-50%, 22px)',
+    shown: 'translate(-50%, 26px)',
     rot: '0deg',
     axis: 'left',
     range: [22, 78],
@@ -16,7 +16,7 @@ const EDGE_CONFIG = {
     pocketClass: 'top-[calc(100%-1px)] -translate-x-1/2 h-[84px] w-[96px]',
     slidePosClass: 'top-0 left-1/2',
     hidden: 'translate(-50%, -100%)',
-    shown: 'translate(-50%, -22px)',
+    shown: 'translate(-50%, -26px)',
     rot: '180deg',
     axis: 'left',
     range: [22, 78],
@@ -25,7 +25,7 @@ const EDGE_CONFIG = {
     pocketClass: 'right-[calc(100%-1px)] -translate-y-1/2 h-[96px] w-[84px]',
     slidePosClass: 'right-0 top-1/2',
     hidden: 'translate(100%, -50%)',
-    shown: 'translate(22px, -50%)',
+    shown: 'translate(26px, -50%)',
     rot: '-90deg',
     axis: 'top',
     range: [18, 82],
@@ -34,7 +34,7 @@ const EDGE_CONFIG = {
     pocketClass: 'left-[calc(100%-1px)] -translate-y-1/2 h-[96px] w-[84px]',
     slidePosClass: 'left-0 top-1/2',
     hidden: 'translate(-100%, -50%)',
-    shown: 'translate(-22px, -50%)',
+    shown: 'translate(-26px, -50%)',
     rot: '90deg',
     axis: 'top',
     range: [18, 82],
@@ -67,7 +67,7 @@ function pickRandomPeek(rect, previousEdge) {
 
 /**
  * Wraps a profile card so a pixel-art Gojo peeks out from behind a random edge
- * (top, right, bottom, or left) whenever the card is hovered.
+ * (top, right, bottom, or left) while gripping onto the card border with his hands.
  */
 export default function GojoPeekWrapper({ children, enabled = true, className = '' }) {
   const containerRef = useRef(null);
@@ -126,9 +126,10 @@ export default function GojoPeekWrapper({ children, enabled = true, className = 
       onMouseLeave={handleMouseLeave}
       className={`relative ${zClass} ${className}`}
     >
+      {/* Layer 1 (behind card): Gojo's head peeking out cleanly from behind the edge */}
       {peek && cfg && (
         <div
-          key={peek.id}
+          key={`head-${peek.id}`}
           aria-hidden="true"
           className={`pointer-events-none absolute z-0 select-none overflow-hidden ${cfg.pocketClass}`}
           style={{ [cfg.axis]: `${peek.offset}%` }}
@@ -146,7 +147,7 @@ export default function GojoPeekWrapper({ children, enabled = true, className = 
             }}
           >
             <img
-              src="/img/gojo-idle.png"
+              src="/img/gojo-peek.png"
               alt=""
               draggable={false}
               className={`h-full w-full object-contain drop-shadow-[0_0_10px_rgba(168,85,247,0.55)] ${
@@ -165,6 +166,40 @@ export default function GojoPeekWrapper({ children, enabled = true, className = 
       )}
 
       {children}
+
+      {/* Layer 2 (in front of card border): Gojo's hands gripping onto the rim */}
+      {peek && cfg && (
+        <div
+          key={`hands-${peek.id}`}
+          aria-hidden="true"
+          className={`pointer-events-none absolute z-20 select-none ${cfg.pocketClass}`}
+          style={{ [cfg.axis]: `${peek.offset}%` }}
+        >
+          <div
+            className={`absolute h-[76px] w-[76px] ${cfg.slidePosClass} ${
+              isPeeking
+                ? 'animate-[gojo-hands-in_240ms_cubic-bezier(0.34,1.56,0.64,1)_120ms_both] motion-reduce:animate-none'
+                : 'animate-[gojo-hands-out_150ms_ease-in_both] motion-reduce:animate-none'
+            }`}
+            style={{
+              '--gojo-shown': cfg.shown,
+              transform: cfg.shown,
+              opacity: isPeeking ? 1 : 0,
+            }}
+          >
+            <img
+              src="/img/gojo-hands.png"
+              alt=""
+              draggable={false}
+              className="h-full w-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+              style={{
+                transform: `rotate(${cfg.rot})`,
+                imageRendering: 'pixelated',
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
