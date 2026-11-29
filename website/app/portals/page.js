@@ -38,7 +38,7 @@ export default function Portals() {
       <PageShell>
         <PageIntro
           title="Portals"
-          description="Web apps and tools built and maintained by ITC teams for the IIT Bombay community."
+          description="Web apps and tools"
           scrollLabel="Explore the portals"
           targetId="portal-list"
         />
