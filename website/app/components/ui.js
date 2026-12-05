@@ -195,6 +195,7 @@ export function PersonCard({ name, role, image, email, phone, linkedin, instagra
 /** Card for a club or tech team. Links out when the body has a website/social link. */
 export function BodyCard({ body, link }) {
   const Tag = link ? 'a' : 'div';
+  const [logoFailed, setLogoFailed] = useState(false);
   return (
     <Tag
       {...(link ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -202,8 +203,19 @@ export function BodyCard({ body, link }) {
     >
       <div className="flex items-center gap-4">
         <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-violet-300/15 bg-violet-500/[0.06]">
-          {body.logo && (
-            <img src={body.logo} alt="" loading="lazy" className="h-full w-full object-cover" />
+          {body.logo && !logoFailed ? (
+            <img
+              src={body.logo}
+              alt=""
+              loading="lazy"
+              onError={() => setLogoFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            // No logo uploaded yet (or it failed to load): show the team's initials.
+            <span className="flex h-full w-full items-center justify-center font-[family-name:var(--font-display)] text-lg font-semibold text-violet-200/70">
+              {initials(body.name)}
+            </span>
           )}
         </div>
         <h3 className="text-lg font-semibold leading-snug text-white">{body.name}</h3>
