@@ -244,3 +244,35 @@ export function getBodyLink(body) {
   if (!raw) return null;
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
+
+/**
+ * ITC competition teams: year-round squads that compete nationally and
+ * internationally and recruit through a club.
+ *
+ * The backend is the source of truth (/api/competition-teams/). Until that
+ * endpoint exists (backend not redeployed yet) or if the request fails, this
+ * built-in copy is shown instead, with each team's recruiting club looked up
+ * from the clubs list so its logo still appears. A backend that responds,
+ * even with an empty list, always wins.
+ */
+const COMPETITION_TEAMS_FALLBACK = [
+  { id: 'quant', name: 'IITB Quant Team', focus: 'Quantitative finance and trading competitions', clubMatch: 'quant', priority: 1 },
+  { id: 'ai-ml', name: 'IITB AI-ML Team', focus: 'AI/ML competitions and hackathons', clubMatch: 'web and coding', priority: 2 },
+  { id: 'breachers', name: 'IITB Breachers', focus: 'Cybersecurity capture-the-flag (CTF) competitions', clubMatch: 'cyber', priority: 3 },
+  { id: 'endeavour', name: 'Team Endeavour', focus: 'National and international Robowars competitions', clubMatch: 'tinkerers', logo: '/img/competition/team-endeavour.png', priority: 4 },
+];
+
+export async function fetchCompetitionTeams() {
+  try {
+    const data = await fetchAPI('/competition-teams/');
+    return Array.isArray(data) ? data : data?.results || [];
+  } catch (err) {
+    console.warn('fetchCompetitionTeams failed, using the built-in list:', err);
+    const clubs = await fetchBodies(0);
+    const list = Array.isArray(clubs) ? clubs : clubs?.results || [];
+    return COMPETITION_TEAMS_FALLBACK.map(({ clubMatch, ...team }) => {
+      const club = list.find((c) => String(c.name || '').toLowerCase().includes(clubMatch));
+      return { ...team, logo: team.logo || null, recruiting_club: club ? { id: club.id, name: club.name, logo: club.logo } : null };
+    });
+  }
+}

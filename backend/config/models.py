@@ -253,3 +253,43 @@ class TeamMember(models.Model):
 
     def __str__(self):
         return f'{self.name} - {self.post}'
+
+
+class CompetitionTeam(models.Model):
+    """A year-round squad that competes at national / international level.
+
+    Competition teams are launched under ITC and recruit through an existing club
+    (e.g. the IITB Quant Team recruits through the Quant Club). They are shown
+    separately from the long-standing tech teams.
+    """
+    name = models.CharField(max_length=100, unique=True)
+    focus = models.CharField(
+        max_length=150,
+        help_text="One line on what the team competes in, e.g. 'Quantitative finance and trading competitions'"
+    )
+    description = models.TextField(blank=True, help_text="Optional longer introduction")
+    recruiting_club = models.ForeignKey(
+        'Body',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='competition_teams',
+        limit_choices_to={'type': 0},
+        help_text="The club that runs recruitment for this team"
+    )
+    logo = models.ImageField(
+        upload_to='competition_teams/',
+        storage=get_media_storage,
+        blank=True,
+        null=True,
+        help_text="Leave empty to show the recruiting club's logo"
+    )
+    website = models.URLField(blank=True, null=True)
+    apply_link = models.URLField(blank=True, null=True, help_text="Recruitment / registration form")
+    priority = models.IntegerField(default=0, help_text="Lower numbers appear first")
+
+    class Meta:
+        ordering = ['priority', 'name']
+
+    def __str__(self):
+        return self.name

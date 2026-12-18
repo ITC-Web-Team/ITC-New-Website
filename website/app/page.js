@@ -10,6 +10,7 @@ import Footer from './components/footer';
 import {
   SectionHeader,
   AchievementCard,
+  CompetitionTeamCard,
   InterIITCard,
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -19,6 +20,7 @@ import {
   fetchAchievements,
   fetchInterIIT,
   fetchWorkReports,
+  fetchCompetitionTeams,
   isCsecBody,
 } from '@/lib/api';
 
@@ -36,12 +38,13 @@ export default function Home() {
   const [achievements, setAchievements] = useState([]);
   const [interIITs, setInterIITs] = useState([]);
   const [workReports, setWorkReports] = useState([]);
+  const [competitionTeams, setCompetitionTeams] = useState([]);
 
   // Fetch all data for sections below the fold
   useEffect(() => {
     const load = async () => {
       try {
-        const [clubData, teamData, communityData, achData, iitData, reportData] =
+        const [clubData, teamData, communityData, achData, iitData, reportData, competitionData] =
           await Promise.allSettled([
             fetchBodies(0),
             fetchBodies(1),
@@ -49,6 +52,7 @@ export default function Home() {
             fetchAchievements(),
             fetchInterIIT(),
             fetchWorkReports(),
+            fetchCompetitionTeams(),
           ]);
         const asList = (result) => {
           if (result.status !== 'fulfilled') return [];
@@ -87,6 +91,7 @@ export default function Home() {
           const list = Array.isArray(d) ? d : d.results || [];
           setInterIITs(list.slice(0, 1)); // show latest only
         }
+        setCompetitionTeams(asList(competitionData));
         if (reportData.status === 'fulfilled') {
           const d = reportData.value;
           setWorkReports(Array.isArray(d) ? d : d.results || []);
@@ -265,6 +270,7 @@ export default function Home() {
         achievements={achievements}
         interIITs={interIITs}
         workReports={workReports}
+        competitionTeams={competitionTeams}
       />
 
       <Footer />
@@ -274,7 +280,7 @@ export default function Home() {
 
 // Everything below the hero. Memoised so the hero's per-frame scroll animation
 // doesn't re-render all of these sections on every frame.
-const BelowFold = memo(function BelowFold({ clubs, techTeams, achievements, interIITs, workReports }) {
+const BelowFold = memo(function BelowFold({ clubs, techTeams, achievements, interIITs, workReports, competitionTeams }) {
   return (
     <>
       {/* Everything below the hero sits on a dark scrim so text stays readable over the 3D scene */}
@@ -330,6 +336,22 @@ const BelowFold = memo(function BelowFold({ clubs, techTeams, achievements, inte
             />
             <LogoGroup title="Clubs" href="/clubs" items={clubs} />
             <LogoGroup title="Tech teams" href="/techteams" items={techTeams} />
+          </section>
+        )}
+
+        {/* ══ COMPETITION TEAMS ══════════════════════════════════════════ */}
+        {competitionTeams.length > 0 && (
+          <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10">
+            <SectionHeader
+              title="Competition teams"
+              description="Four new year-round squads competing at the national and international level, backed with resources, registration and travel funding."
+              action={{ href: '/techteams#competition-teams', label: 'About the teams' }}
+            />
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {competitionTeams.map((team) => (
+                <CompetitionTeamCard key={team.id} team={team} />
+              ))}
+            </div>
           </section>
         )}
 

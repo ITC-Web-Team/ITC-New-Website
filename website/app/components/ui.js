@@ -193,31 +193,32 @@ export function PersonCard({ name, role, image, email, phone, linkedin, instagra
 }
 
 /** Card for a club or tech team. Links out when the body has a website/social link. */
+/** Square logo tile that falls back to the name's initials when there is no logo or it fails to load. */
+export function LogoTile({ src, name, className = 'h-14 w-14 rounded-xl', textClass = 'text-lg' }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={`shrink-0 overflow-hidden border border-violet-300/15 bg-violet-500/[0.06] ${className}`}>
+      {src && !failed ? (
+        <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+      ) : (
+        <span className={`flex h-full w-full items-center justify-center font-[family-name:var(--font-display)] font-semibold text-violet-200/70 ${textClass}`}>
+          {initials(name)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Card for a club or tech team. Links out when the body has a website/social link. */
 export function BodyCard({ body, link }) {
   const Tag = link ? 'a' : 'div';
-  const [logoFailed, setLogoFailed] = useState(false);
   return (
     <Tag
       {...(link ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : {})}
       className={`card group flex flex-col p-6 ${link ? 'card-link' : ''}`}
     >
       <div className="flex items-center gap-4">
-        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-violet-300/15 bg-violet-500/[0.06]">
-          {body.logo && !logoFailed ? (
-            <img
-              src={body.logo}
-              alt=""
-              loading="lazy"
-              onError={() => setLogoFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            // No logo uploaded yet (or it failed to load): show the team's initials.
-            <span className="flex h-full w-full items-center justify-center font-[family-name:var(--font-display)] text-lg font-semibold text-violet-200/70">
-              {initials(body.name)}
-            </span>
-          )}
-        </div>
+        <LogoTile src={body.logo} name={body.name} />
         <h3 className="text-lg font-semibold leading-snug text-white">{body.name}</h3>
       </div>
 
@@ -234,6 +235,49 @@ export function BodyCard({ body, link }) {
         ) : (
           <span className="text-sm text-violet-200/40">Link coming soon</span>
         )}
+      </div>
+    </Tag>
+  );
+}
+
+/**
+ * Card for an ITC competition team: logo (its own, else the recruiting club's),
+ * name, what it competes in, and which club runs recruitment.
+ */
+export function CompetitionTeamCard({ team }) {
+  const club = team.recruiting_club;
+  const href = team.apply_link || team.website;
+  const Tag = href ? 'a' : 'div';
+  return (
+    <Tag
+      {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}
+      className={`card group flex flex-col p-6 ${href ? 'card-link' : ''}`}
+    >
+      <LogoTile src={team.logo || club?.logo} name={team.name} className="h-16 w-16 rounded-full" textClass="text-xl" />
+      <h3 className="mt-5 text-lg font-semibold leading-snug text-white">{team.name}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-violet-100/60">{team.focus}</p>
+
+      {team.description && (
+        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-violet-100/50">{team.description}</p>
+      )}
+
+      <div className="mt-auto pt-6">
+        <div className="flex items-center justify-between gap-3 border-t border-violet-300/[0.12] pt-4">
+          {club ? (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <LogoTile src={club.logo} name={club.name} className="h-7 w-7 rounded-full" textClass="text-[10px]" />
+              <p className="min-w-0 text-xs leading-tight text-violet-200/60">
+                Recruitment by
+                <span className="block truncate text-sm font-medium text-violet-50/90">{club.name}</span>
+              </p>
+            </div>
+          ) : (
+            <span className="text-xs text-violet-200/40">Recruitment details soon</span>
+          )}
+          {href && (
+            <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-violet-300 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          )}
+        </div>
       </div>
     </Tag>
   );

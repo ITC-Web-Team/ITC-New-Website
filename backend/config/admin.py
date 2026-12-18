@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Body, Member, Achievement, Portal, TechStack, Cabinet, WorkReport, InterIIT, ProblemStatements, Gallery, Event, TeamMember
+from .models import Body, Member, Achievement, Portal, TechStack, Cabinet, WorkReport, InterIIT, ProblemStatements, Gallery, Event, TeamMember, CompetitionTeam
 
 # Admin for Body Model
 class BodyAdmin(admin.ModelAdmin):
@@ -96,3 +96,12 @@ class TeamMemberAdmin(admin.ModelAdmin):
     ordering = ('priority', 'name')
 
 admin.site.register(TeamMember, TeamMemberAdmin)
+
+
+class CompetitionTeamAdmin(admin.ModelAdmin):
+    list_display = ('name', 'focus', 'recruiting_club', 'priority')
+    search_fields = ('name', 'focus', 'recruiting_club__name')
+    list_filter = ('recruiting_club',)
+    ordering = ('priority', 'name')
+
+admin.site.register(CompetitionTeam, CompetitionTeamAdmin)

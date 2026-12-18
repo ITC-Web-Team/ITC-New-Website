@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Body, Member, Achievement, Portal, TechStack, Cabinet, WorkReport, InterIIT, ProblemStatements, Gallery, Event, TeamMember
+from .models import Body, Member, Achievement, Portal, TechStack, Cabinet, WorkReport, InterIIT, ProblemStatements, Gallery, Event, TeamMember, CompetitionTeam
 
 
 class TechStackSerializer(serializers.ModelSerializer):
@@ -93,3 +93,19 @@ class TeamMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeamMember
         fields = ['id', 'name', 'post', 'priority', 'email', 'linkedin', 'instagram', 'image']
+
+
+class RecruitingClubSerializer(serializers.ModelSerializer):
+    """Just enough of a club to show who runs a team's recruitment."""
+    class Meta:
+        model = Body
+        fields = ['id', 'name', 'logo']
+
+
+class CompetitionTeamSerializer(serializers.ModelSerializer):
+    recruiting_club = RecruitingClubSerializer(read_only=True)
+
+    class Meta:
+        model = CompetitionTeam
+        fields = ['id', 'name', 'focus', 'description', 'recruiting_club', 'logo',
+                  'website', 'apply_link', 'priority']

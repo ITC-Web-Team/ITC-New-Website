@@ -17,12 +17,13 @@ def custom_exception_handler(exc, context):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     return response
 
-from .models import Body, Member, Achievement, Portal, TechStack, Cabinet, WorkReport, InterIIT, ProblemStatements, Gallery, Event, TeamMember
+from .models import Body, Member, Achievement, Portal, TechStack, Cabinet, WorkReport, InterIIT, ProblemStatements, Gallery, Event, TeamMember, CompetitionTeam
 from .serializers import (
     BodySerializer, MemberSerializer, AchievementSerializer,
     PortalSerializer, TechStackSerializer, CabinetSerializer,
     InterIITSerializer, ProblemStatementsSerializer,
-    GallerySerializer, WorkReportSerializer, EventSerializer, TeamMemberSerializer
+    GallerySerializer, WorkReportSerializer, EventSerializer, TeamMemberSerializer,
+    CompetitionTeamSerializer,
 )
 
 
@@ -140,4 +141,10 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
 class TeamMemberViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = TeamMember.objects.all().order_by('priority', 'name')
     serializer_class = TeamMemberSerializer
+    pagination_class = None
+
+
+class CompetitionTeamViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = CompetitionTeam.objects.select_related('recruiting_club').order_by('priority', 'name')
+    serializer_class = CompetitionTeamSerializer
     pagination_class = None

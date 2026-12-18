@@ -5,7 +5,8 @@ from .views import home, clubs_list, techteam_list, otherbodies_list, body_detai
 from .api import (
     BodyViewSet, MemberViewSet, AchievementViewSet, PortalViewSet,
     TechStackViewSet, CabinetViewSet, InterIITViewSet,
-    ProblemStatementsViewSet, GalleryViewSet, WorkReportViewSet, EventViewSet, TeamMemberViewSet
+    ProblemStatementsViewSet, GalleryViewSet, WorkReportViewSet, EventViewSet, TeamMemberViewSet,
+    CompetitionTeamViewSet
 )
 from django.conf import settings
 from django.conf.urls.static import static
@@ -27,6 +28,7 @@ router.register(r'gallery', GalleryViewSet, basename='gallery')
 router.register(r'workreports', WorkReportViewSet, basename='workreport')
 router.register(r'events', EventViewSet, basename='event')
 router.register(r'team', TeamMemberViewSet, basename='team')
+router.register(r'competition-teams', CompetitionTeamViewSet, basename='competition-team')
 
 sitemaps = {
     'static': StaticViewSitemap,
