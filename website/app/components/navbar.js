@@ -2,12 +2,27 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false); // opened with the menu button (touch / click)
+  const [hovered, setHovered] = useState(false); // pointer is on or near the bar
+  const closeTimer = useRef(null);
   const pathname = usePathname();
+  const open = isOpen || hovered;
+
+  // Open at once on hover, but wait a moment before closing so a slip of the
+  // pointer off the edge (or a diagonal move to a link) doesn't shut the bar.
+  const onEnter = () => {
+    clearTimeout(closeTimer.current);
+    setHovered(true);
+  };
+  const onLeave = () => {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setHovered(false), 500);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const links = [
     { label: "Home", href: "/" },
@@ -39,15 +54,25 @@ export default function Navbar() {
       </div>
 
         {/* Expanding pill nav — stays pinned to the top-right corner */}
-        <nav className="group fixed right-4 top-5 z-50 sm:right-5 sm:top-6" aria-label="Main navigation">
+        <nav
+          className="fixed right-4 top-5 z-50 sm:right-5 sm:top-6"
+          aria-label="Main navigation"
+          onPointerEnter={onEnter}
+          onPointerLeave={onLeave}
+        >
+          {/* Invisible margin around the bar: much larger while it is open, so it is easy to stay on */}
+          <span
+            aria-hidden="true"
+            className={`absolute transition-[inset] duration-300 ${open ? "-inset-x-8 -bottom-10 -top-6" : "-inset-2"}`}
+          />
           {/*
             Collapsed → rounded pill, just shows the menu icon
             Expanded  → wide bar, shows all links + CONTACT, icon fades out
           */}
-          <div className={`relative flex h-16 w-16 items-center justify-end overflow-hidden rounded-full border border-violet-400/25 bg-[#110a1f]/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(10,4,24,0.6)] transition-[width,border-radius,box-shadow] duration-500 ease-[cubic-bezier(.4,0,.2,1)] group-hover:w-[min(94vw,68rem)] group-hover:rounded-2xl ${isOpen ? "w-[min(94vw,68rem)] rounded-2xl" : ""}`}>
+          <div className={`relative flex h-16 w-16 items-center justify-end overflow-hidden rounded-full border border-violet-400/25 bg-[#110a1f]/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(10,4,24,0.6)] transition-[width,border-radius,box-shadow] duration-500 ease-[cubic-bezier(.4,0,.2,1)] ${open ? "w-[min(94vw,68rem)] rounded-2xl" : ""}`}>
 
             {/* Links — slide in with slight delay */}
-            <div id="primary-navigation-links" className={`flex h-full w-full items-center gap-1 pl-5 pr-[4.5rem] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 ${isOpen ? "opacity-100 delay-100" : ""}`}>
+            <div id="primary-navigation-links" className={`flex h-full w-full items-center gap-1 pl-5 pr-[4.5rem] opacity-0 transition-opacity duration-200 ${open ? "opacity-100 delay-100" : "pointer-events-none"}`}>
               {links.map((link) => (
                 <Link
                   key={link.label}
@@ -80,7 +105,7 @@ export default function Navbar() {
             <button
               type="button"
               aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-              aria-expanded={isOpen}
+              aria-expanded={open}
               aria-controls="primary-navigation-links"
               onClick={() => setIsOpen((open) => !open)}
               className="absolute right-2.5 z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[opacity,transform] duration-300"
