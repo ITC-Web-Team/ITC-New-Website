@@ -10,7 +10,6 @@ import Footer from './components/footer';
 import {
   SectionHeader,
   AchievementCard,
-  CompetitionTeamCard,
   InterIITCard,
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -332,26 +331,22 @@ const BelowFold = memo(function BelowFold({ clubs, techTeams, achievements, inte
           <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10">
             <SectionHeader
               title="Our family"
-              description={`${clubs.length} clubs and ${techTeams.length} tech teams under one council.`}
+              description={`${clubs.length} clubs and ${techTeams.length} tech teams${
+                competitionTeams.length ? `, plus ${competitionTeams.length} competition teams,` : ''
+              } under one council.`}
             />
             <LogoGroup title="Clubs" href="/clubs" items={clubs} />
             <LogoGroup title="Tech teams" href="/techteams" items={techTeams} />
-          </section>
-        )}
-
-        {/* ══ COMPETITION TEAMS ══════════════════════════════════════════ */}
-        {competitionTeams.length > 0 && (
-          <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10">
-            <SectionHeader
+            <LogoGroup
               title="Competition teams"
-              description="Four new year-round squads competing at the national and international level, backed with resources, registration and travel funding."
-              action={{ href: '/techteams#competition-teams', label: 'About the teams' }}
+              href="/techteams#competition-teams"
+              note="Year-round squads competing nationally and internationally, recruiting through our clubs."
+              items={competitionTeams.map((team) => ({
+                id: team.id,
+                name: team.name,
+                logo: team.logo || team.recruiting_club?.logo,
+              }))}
             />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {competitionTeams.map((team) => (
-                <CompetitionTeamCard key={team.id} team={team} />
-              ))}
-            </div>
           </section>
         )}
 
@@ -517,7 +512,7 @@ function PortalPreview() {
   );
 }
 
-function LogoGroup({ title, href, items }) {
+function LogoGroup({ title, href, items, note }) {
   if (!items.length) return null;
   return (
     <div className="mb-16 last:mb-0">
@@ -529,6 +524,7 @@ function LogoGroup({ title, href, items }) {
           View all
         </Link>
       </div>
+      {note && <p className="-mt-3 mb-5 text-sm text-violet-100/55">{note}</p>}
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
         {items.map((item) => (
           <Link key={item.id} href={href} title={item.name} className="card card-link group flex flex-col items-center p-3">

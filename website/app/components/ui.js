@@ -210,7 +210,7 @@ export function LogoTile({ src, name, className = 'h-14 w-14 rounded-xl', textCl
 }
 
 /** Card for a club or tech team. Links out when the body has a website/social link. */
-export function BodyCard({ body, link }) {
+export function BodyCard({ body, link, footer }) {
   const Tag = link ? 'a' : 'div';
   return (
     <Tag
@@ -227,7 +227,7 @@ export function BodyCard({ body, link }) {
       )}
 
       <div className="mt-auto pt-6">
-        {link ? (
+        {footer ? footer : link ? (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-violet-300 transition-colors group-hover:text-violet-200">
             Visit website
             <ArrowUpRightIcon className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -241,45 +241,35 @@ export function BodyCard({ body, link }) {
 }
 
 /**
- * Card for an ITC competition team: logo (its own, else the recruiting club's),
- * name, what it competes in, and which club runs recruitment.
+ * Competition team: same card as a tech team (logo beside the name, one-line
+ * description), with "Recruitment by <club>" in place of the website link. The
+ * logo is the team's own, else its recruiting club's, else initials.
  */
 export function CompetitionTeamCard({ team }) {
   const club = team.recruiting_club;
   const href = team.apply_link || team.website;
-  const Tag = href ? 'a' : 'div';
-  return (
-    <Tag
-      {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className={`card group flex flex-col p-6 ${href ? 'card-link' : ''}`}
-    >
-      <LogoTile src={team.logo || club?.logo} name={team.name} className="h-16 w-16 rounded-full" textClass="text-xl" />
-      <h3 className="mt-5 text-lg font-semibold leading-snug text-white">{team.name}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-violet-100/60">{team.focus}</p>
-
-      {team.description && (
-        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-violet-100/50">{team.description}</p>
-      )}
-
-      <div className="mt-auto pt-6">
-        <div className="flex items-center justify-between gap-3 border-t border-violet-300/[0.12] pt-4">
-          {club ? (
-            <div className="flex min-w-0 items-center gap-2.5">
-              <LogoTile src={club.logo} name={club.name} className="h-7 w-7 rounded-full" textClass="text-[10px]" />
-              <p className="min-w-0 text-xs leading-tight text-violet-200/60">
-                Recruitment by
-                <span className="block truncate text-sm font-medium text-violet-50/90">{club.name}</span>
-              </p>
-            </div>
-          ) : (
-            <span className="text-xs text-violet-200/40">Recruitment details soon</span>
-          )}
-          {href && (
-            <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-violet-300 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          )}
-        </div>
+  const footer = club ? (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <LogoTile src={club.logo} name={club.name} className="h-7 w-7 rounded-lg" textClass="text-[10px]" />
+        <p className="min-w-0 text-xs leading-tight text-violet-200/60">
+          Recruitment by
+          <span className="block truncate text-sm font-medium text-violet-50/90">{club.name}</span>
+        </p>
       </div>
-    </Tag>
+      {href && (
+        <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-violet-300 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      )}
+    </div>
+  ) : (
+    <span className="text-sm text-violet-200/40">Recruitment details soon</span>
+  );
+  return (
+    <BodyCard
+      body={{ name: team.name, logo: team.logo || club?.logo, short_description: team.focus }}
+      link={href}
+      footer={footer}
+    />
   );
 }
 
