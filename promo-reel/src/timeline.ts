@@ -4,7 +4,7 @@ export const FPS = 30;
 export const BEAT_SEC = 0.48391;
 export const MUSIC_OFFSET_SEC = 1.7245 + 5 * 4 * BEAT_SEC; // 11.4027
 export const beatF = (n: number) => Math.round(n * BEAT_SEC * FPS);
-export const TOTAL = 1800; // 60s
+export const TOTAL = Math.round(108 * BEAT_SEC * FPS); // 108 beats ≈ 52.3s
 
 // Single source of truth for the edit. from/to are beat numbers.
 export const SHOTS = {
@@ -14,9 +14,9 @@ export const SHOTS = {
   clubs:  { from: 24,  to: 48 },  // 3D club worlds: beat cuts → half-beat rush
   logos:  { from: 48,  to: 56 },  // live logo burst (all clubs, tech + competition teams)
   events: { from: 56,  to: 72 },  // events calendar (new)
-  hype:   { from: 72,  to: 96 },  // real 3D from every page + kinetic type
-  wall:   { from: 96,  to: 112 }, // wall of browser windows, pull-back
-  outro:  { from: 112, to: 124 }, // poster lockup
+  hype:   { from: 72,  to: 80 },  // real 3D from every page + "ALL NEW. / ALL YOURS."
+  wall:   { from: 80,  to: 96 },  // wall of browser windows, pull-back
+  outro:  { from: 96,  to: 108 }, // poster lockup
 } as const;
 export type ShotKey = keyof typeof SHOTS;
 export const shotFrames = (k: ShotKey) => {
