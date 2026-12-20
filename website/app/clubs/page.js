@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from '../components/navbar';
 import Footer from '../components/footer';
 import Intro from '../components/Club_Comps/intro';
@@ -18,7 +18,8 @@ import Chemetl from '../components/Club_Comps/Chemetl';
 import Quant from '../components/Club_Comps/Quant';
 import { fetchBodies, getBodyLink } from '@/lib/api';
 import { preloadSplineScenes } from '@/lib/splinePreload';
-import { SectionHeader, LoadingState, EmptyState, BodyCard } from '../components/ui';
+import { SectionHeader, LoadingState, EmptyState, BodyCard, ArrowUpRightIcon } from '../components/ui';
+import ClubDetails from '../components/ClubDetails';
 
 const CLUB_SPLINE = {
   Intro: 'https://prod.spline.design/2vNrWv1hlkDFdsiW/scene.splinecode',
@@ -74,6 +75,7 @@ function buildClubEntry({ Component, fallbackName, body }) {
   return {
     Component,
     clubName: name,
+    body: body || null,
     description: body?.description || body?.about || '',
     websiteUrl: body?.website || null,
     instagramHandle: body?.instagram || null,
@@ -99,6 +101,8 @@ export default function ClubsPage() {
   const [clubsLoading, setClubsLoading] = useState(true);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [detailsBody, setDetailsBody] = useState(null);
+  const closeDetails = useCallback(() => setDetailsBody(null), []);
   const touchStartX = useRef(null);
   const wheelLock = useRef(false);
 
@@ -279,6 +283,18 @@ export default function ClubsPage() {
         <EdgeNav side="left" label="Previous club" onClick={previousClub} disabled={activeIndex === 0} />
         <EdgeNav side="right" label="Next club" onClick={nextClub} disabled={activeIndex === totalClubs - 1} />
 
+        {/* View details for the club on screen */}
+        {clubs[activeIndex]?.body && (
+          <button
+            type="button"
+            onClick={() => setDetailsBody(clubs[activeIndex].body)}
+            className="absolute bottom-16 right-6 z-40 inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-black/60 px-4 py-2 text-sm font-medium text-white backdrop-blur transition-colors hover:border-violet-300/60 hover:bg-black/80 sm:bottom-5 sm:right-20"
+          >
+            View details
+            <ArrowUpRightIcon className="h-4 w-4" />
+          </button>
+        )}
+
         {/* Slide indicator with position counter */}
         <div className="absolute bottom-5 left-1/2 z-40 flex max-w-[85%] -translate-x-1/2 items-center justify-center gap-2">
           {clubs.map((club, index) => (
@@ -316,12 +332,34 @@ export default function ClubsPage() {
           {allClubs.length > 0 && (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {allClubs.map((body) => (
-                <BodyCard key={body.id} body={body} link={getBodyLink(body)} />
+                <BodyCard
+                  key={body.id}
+                  body={body}
+                  footer={
+                    <div className="flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setDetailsBody(body)}
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-violet-300 transition-colors hover:text-violet-100"
+                      >
+                        View details
+                        <ArrowUpRightIcon className="h-4 w-4" />
+                      </button>
+                      {getBodyLink(body) && (
+                        <a href={getBodyLink(body)} target="_blank" rel="noopener noreferrer" className="text-xs text-violet-200/50 transition-colors hover:text-violet-100">
+                          Website
+                        </a>
+                      )}
+                    </div>
+                  }
+                />
               ))}
             </div>
           )}
         </div>
       </section>
+
+      <ClubDetails body={detailsBody} onClose={closeDetails} />
 
       <Footer />
     </main>
