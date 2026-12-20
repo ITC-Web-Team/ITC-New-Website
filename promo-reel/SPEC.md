@@ -7,7 +7,7 @@ Made with the `video-shotcraft` skill in **autonomous free-creation** mode. The 
 
 - **What:** tech-iitb.org, the new Institute Technical Council (IIT Bombay) website. Desktop-first Next.js site
   with Spline 3D scenes on every page.
-- **Audience:** IIT Bombay students on Instagram Reels and Shorts. Vertical 1080×1920, 30 fps, 52.3 s (108 beats).
+- **Audience:** IIT Bombay students on Instagram Reels and Shorts. Vertical 1080×1920, 30 fps, 49.4 s (102 beats).
 - **Message:** "We are live." A fast hype reel that introduces the new site, not a walkthrough.
 - **Shows (per user, v2):** only two features, the 3D club worlds and the events calendar. Everything else is
   hype for the site itself: real 3D from every page, kinetic type, the live club/team logos, a wall of pages.
@@ -46,12 +46,12 @@ Renders come in two versions: with BGM, and silent (`--props='{"bgm":false}'`).
 | 1 | 0–8 | 0–3.9 s | Real loading-intro robot boots | slow push, mono type-on |
 | 2 | 8–16 | 3.9–7.7 s | **WE ARE / LIVE.** | score-slam ×2, ring + shake + violet flash, neon rings, slow push |
 | 3 | 16–24 | 7.7–11.6 s | Real 3D hero in tilted window, "Tinker. Innovate. Create." one per beat | kanada swing-in, dive-in hand-off |
-| 4 | 24–48 | 11.6–23.2 s | **11 clubs. 11 worlds.** All 12 real club captures: hard cut every beat, then a half-beat rush, final world holds under the URL | zoom punch + club-colour flash per cut, glow plate, club name + counter |
-| 5 | 48–56 | 23.2–27.1 s | Every club. Every team. **One home.** 27 live logos burst from centre onto a wall | four waves, spring settle, wall pulses b5/b6, rush to camera |
-| 6 | 56–72 | 27.1–34.8 s | **Every event. One calendar.** (NEW) then dive into the ongoing list, "Never miss a thing." | calendar flip-up, chip marquee, camera push |
-| 7 | 72–80 | 34.8–38.7 s | Real 3D from every page, cut every 2 beats: ALL NEW. / ALL YOURS. (the earlier REAL 3D … JUST OPEN THE LINK run was cut on request) | zoom punch, word slams, rings on the last phrase |
-| 8 | 80–96 | 38.7–46.5 s | Inside the hero window → hard pull-back to a tilted wall of 12 live pages. "One site. Everything tech at IIT Bombay." | rows drift opposite ways, whip out |
-| 9 | 96–108 | 46.5–52.3 s | Poster lockup: WE ARE LIVE., two windows, rings, "tech-iitb.org ↗" | fly-in, single sheen, hold |
+| 4 | 24–42 | 11.6–20.3 s | **11 clubs. 11 worlds.** All 12 real club captures, one hard cut per beat; the last world (Aeromodelling) holds under the URL (the half-beat replay was cut on request) | zoom punch + club-colour flash per cut, glow plate, club name + counter |
+| 5 | 42–50 | 20.3–24.2 s | Every club. Every team. **One home.** 27 live logos burst from centre onto a wall | four waves, spring settle, wall pulses b5/b6, rush to camera |
+| 6 | 50–66 | 24.2–31.9 s | **Every event. One calendar.** (NEW) then dive into the ongoing list, "Never miss a thing." | calendar flip-up, chip marquee, camera push |
+| 7 | 66–74 | 31.9–35.8 s | Real 3D from every page, cut every 2 beats: ALL NEW. / ALL YOURS. (the earlier REAL 3D … JUST OPEN THE LINK run was cut on request) | zoom punch, word slams, rings on the last phrase |
+| 8 | 74–90 | 35.8–43.6 s | Inside the hero window → hard pull-back to a tilted wall of 12 live pages. "One site. Everything tech at IIT Bombay." | rows drift opposite ways, whip out |
+| 9 | 90–102 | 43.6–49.4 s | Poster lockup: WE ARE LIVE., two windows, rings, "tech-iitb.org ↗" | fly-in, single sheen, hold |
 
 ## How the real footage was captured
 

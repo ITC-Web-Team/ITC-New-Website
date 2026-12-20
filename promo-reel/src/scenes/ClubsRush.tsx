@@ -5,7 +5,7 @@ import { C, FONT_DISPLAY, LIVE_GRAD } from '../theme';
 import { EASE, mix, ramp } from '../lib/Polish';
 
 // Clubs page 3D worlds, real 30fps captures. Not a walkthrough: hard cuts on every beat (b2–b14), then a
-// half-beat rush through all 12 (b14–b20), then the last world holds and pushes in under the URL.
+// last world (b13) holds and pushes in under the URL.
 export const CLUBS = [
   { f: 'club0', name: 'THE CLUBS', c: '#c084fc' },
   { f: 'club1', name: 'KRITTIKA', c: '#e0e7ff' },
@@ -27,8 +27,6 @@ export const ClubsRush: React.FC<{ dur: number; beat: (n: number) => number }> =
   // cut list: [startFrame, clubIndex]
   const cuts: [number, number][] = [];
   for (let i = 0; i < 12; i++) cuts.push([beat(2 + i), i]);
-  for (let i = 0; i < 12; i++) cuts.push([beat(14 + i * 0.5), (i + 1) % 12]);
-  cuts.push([beat(20), 11]);
   let ci = -1;
   for (let i = 0; i < cuts.length; i++) if (f >= cuts[i][0]) ci = i;
   const intro = ci < 0;
@@ -36,7 +34,7 @@ export const ClubsRush: React.FC<{ dur: number; beat: (n: number) => number }> =
   const club = CLUBS[ci >= 0 ? cuts[ci][1] : 0];
   const since = f - cutAt;
   const final = ci === cuts.length - 1;
-  const rush = ci >= 12 && !final;
+  const rush = false;
   const punch = final ? 1 + 0.12 * ramp(since, 0, dur - cutAt, EASE.smooth) : mix(1.14, 1, ramp(since, 0, rush ? 5 : 8, EASE.snappy));
   const flash = since < 3 && !intro ? [0.35, 0.14, 0.04][since] : 0;
   const exit = ramp(f, dur - 6, 6, EASE.exit);
