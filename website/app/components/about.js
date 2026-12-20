@@ -1,8 +1,8 @@
 'use client';
 
 const stats = [
-  { value: '20+', label: 'Clubs and tech teams' },
-  { value: '80+', label: 'Events every year' },
+  { value: '25+', label: 'Clubs and tech teams' },
+  { value: '300+', label: 'Events every year' },
   { value: '200+', label: 'Summer projects' },
   { value: '10k+', label: 'Students reached' },
 ];

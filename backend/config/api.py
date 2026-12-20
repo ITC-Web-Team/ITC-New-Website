@@ -126,7 +126,7 @@ class GalleryViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class WorkReportViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = WorkReport.objects.all().order_by('-title').reverse()
+    queryset = WorkReport.objects.all().order_by('-id')
     serializer_class = WorkReportSerializer
 
 
