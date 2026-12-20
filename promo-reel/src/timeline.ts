@@ -8,18 +8,15 @@ export const TOTAL = 1800; // 60s
 
 // Single source of truth for the edit. from/to are beat numbers.
 export const SHOTS = {
-  boot:    { from: 0,   to: 8 },   // real loading-intro robot → burst (drop on b8)
-  live:    { from: 8,   to: 18 },  // WE ARE / LIVE. slam + neon rings
-  hero:    { from: 18,  to: 30 },  // real 3D hero in a tilted browser window
-  about:   { from: 30,  to: 38 },  // about card + stats
-  clubs:   { from: 38,  to: 54 },  // 3D club worlds beat-cut
-  family:  { from: 54,  to: 66 },  // logo wall deal-in
-  events:  { from: 66,  to: 78 },  // events calendar (new)
-  wins:    { from: 78,  to: 90 },  // achievements stack
-  hof:     { from: 90,  to: 98 },  // hall of fame / inter IIT
-  team:    { from: 98,  to: 108 }, // team page + gojo peek (new)
-  portals: { from: 108, to: 114 }, // portals + work reports
-  outro:   { from: 114, to: 124 }, // poster lockup
+  boot:   { from: 0,   to: 8 },   // real loading-intro robot → burst (drop on b8)
+  live:   { from: 8,   to: 16 },  // WE ARE / LIVE. slam + neon rings
+  hero:   { from: 16,  to: 24 },  // real 3D hero in a tilted browser window
+  clubs:  { from: 24,  to: 48 },  // 3D club worlds: beat cuts → half-beat rush
+  logos:  { from: 48,  to: 56 },  // live logo burst (all clubs, tech + competition teams)
+  events: { from: 56,  to: 72 },  // events calendar (new)
+  hype:   { from: 72,  to: 96 },  // real 3D from every page + kinetic type
+  wall:   { from: 96,  to: 112 }, // wall of browser windows, pull-back
+  outro:  { from: 112, to: 124 }, // poster lockup
 } as const;
 export type ShotKey = keyof typeof SHOTS;
 export const shotFrames = (k: ShotKey) => {

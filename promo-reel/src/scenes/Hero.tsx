@@ -30,7 +30,7 @@ export const Hero: React.FC<{ dur: number; beat: (n: number) => number }> = ({ d
       {/* beat-locked words on b20 / b22 / b24 */}
       <div style={{ position: 'absolute', left: 80, top: 230, opacity: 1 - pushIn }}>
         {words.map((w, i) => {
-          const t = ramp(f, beat(2 + i * 2), 14, EASE.snappy);
+          const t = ramp(f, beat(1 + i), 10, EASE.snappy);
           return (
             <div key={w} style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 150, lineHeight: 1.0, letterSpacing: '-0.04em', opacity: t, transform: `translateX(${mix(-80, 0, t)}px)`, filter: t < 0.98 ? `blur(${(1 - t) * 12}px)` : undefined }}>
               <span style={{ backgroundImage: i === 2 ? LIVE_GRAD : HERO_GRAD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{w}</span>
@@ -38,7 +38,7 @@ export const Hero: React.FC<{ dur: number; beat: (n: number) => number }> = ({ d
           );
         })}
       </div>
-      <div style={{ position: 'absolute', left: 80, top: 1660, fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: 52, color: C.lavender, opacity: ramp(f, beat(7), 14, EASE.out) * (1 - pushIn) }}>
+      <div style={{ position: 'absolute', left: 80, top: 1660, fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: 52, color: C.lavender, opacity: ramp(f, beat(4), 12, EASE.out) * (1 - pushIn) }}>
         Real 3D, right in your browser.
       </div>
     </AbsoluteFill>

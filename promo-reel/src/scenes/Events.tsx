@@ -13,12 +13,14 @@ export const Events: React.FC<{ dur: number; beat: (n: number) => number; bg?: s
   const chips = ramp(f, beat(3), 14, EASE.snappy);
   const list = springAt(f, beat(5), { damping: 15, stiffness: 160 });
   const exit = ramp(f, dur - 8, 8, EASE.exit);
+  const push = ramp(f, beat(8) - 4, 14, EASE.snappy); // dive into the ongoing-events list
+  const tag = ramp(f, beat(10), 8, EASE.snappy);
   const CW = 980, CH = CW * 740 / 726.14;
   return (
     <AbsoluteFill style={{ background: C.bg, overflow: 'hidden' }}>
       {bg && <AbsoluteFill><FrameSeq name={bg} count={150} loop /></AbsoluteFill>}
       <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(3,3,3,0.8) 0%, rgba(3,3,3,0.1) 30%, rgba(3,3,3,0.1) 80%, rgba(3,3,3,0.7) 100%)' }} />
-      <AbsoluteFill style={{ opacity: 1 - exit, transform: `scale(${1 + exit * 0.08})` }}>
+      <AbsoluteFill style={{ opacity: 1 - exit, transform: `scale(${(1 + exit * 0.08) * mix(1, 1.6, push) * (1 + 0.04 * ramp(f, beat(9), dur, EASE.linear))})`, transformOrigin: '74% 92%' }}>
         <div style={{ position: 'absolute', left: 80, top: 160, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 112, lineHeight: 1.0, letterSpacing: '-0.04em', color: '#fff' }}>
           <div style={{ opacity: ramp(f, 0, 14, EASE.out) }}>Every event.</div>
           <div style={{ opacity: ramp(f, 8, 14, EASE.out) }}><span style={{ backgroundImage: LIVE_GRAD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>One calendar.</span></div>
@@ -41,6 +43,10 @@ export const Events: React.FC<{ dur: number; beat: (n: number) => number; bg?: s
             style={{ boxShadow: '0 0 50px rgba(124,58,237,0.4), 0 40px 90px -20px #000', border: '2px solid rgba(167,139,250,0.3)' }} />
         </div>
       </AbsoluteFill>
+      <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(3,3,3,0.95) 0%, rgba(3,3,3,0.85) 26%, rgba(3,3,3,0) 42%)', opacity: tag * (1 - exit) }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 200, textAlign: 'center', fontFamily: FONT_DISPLAY, fontWeight: 900, fontSize: 124, lineHeight: 0.95, letterSpacing: '-0.045em', color: '#fff', opacity: tag * (1 - exit), transform: `scale(${mix(1.5, 1, tag)})`, textShadow: '0 8px 40px rgba(0,0,0,0.9)' }}>
+        Never miss<br /><span style={{ backgroundImage: LIVE_GRAD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>a thing.</span>
+      </div>
     </AbsoluteFill>
   );
 };

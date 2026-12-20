@@ -8,12 +8,12 @@ Made with the `video-shotcraft` skill in **autonomous free-creation** mode. The 
 - **What:** tech-iitb.org, the new Institute Technical Council (IIT Bombay) website. Desktop-first Next.js site
   with Spline 3D scenes on every page.
 - **Audience:** IIT Bombay students on Instagram Reels and Shorts. Vertical 1080×1920, 30 fps, 60 s.
-- **Message:** "We are live." Then a tour of the main and new features, ending on the URL.
-- **Must show:** loading-intro robot (new), 3D hero, about stats, 3D club worlds (new carousel),
-  Our family logo wall, events calendar (new), achievements, Hall of Fame / Inter IIT, team page with the
-  Gojo hover peek (new), portals + work reports, URL CTA.
-- **Data:** all content is public on tech-iitb.org (names and photos on the Team page are already public there).
-  Captured live on 2026-12-20. Competition teams are not live on the site yet, so they are not shown.
+- **Message:** "We are live." A fast hype reel that introduces the new site, not a walkthrough.
+- **Shows (per user, v2):** only two features, the 3D club worlds and the events calendar. Everything else is
+  hype for the site itself: real 3D from every page, kinetic type, the live club/team logos, a wall of pages.
+  Achievements, Hall of Fame, Team/Gojo, About and Portals were cut on request.
+- **Data:** all content is public on tech-iitb.org. Captured live on 2026-12-20. Logos (11 clubs, 15 tech teams,
+  competition teams, duplicates of club logos dropped → 27) come from `backend.tech-iitb.org/api`.
 
 ## Visual tokens (from `website/app/globals.css` + poster)
 
@@ -39,22 +39,19 @@ The reel starts the track at bar 5 (11.403 s), so the drop lands on beat 8 (3.87
 No SFX: Freesound is not reachable from this environment, so the track carries the edit.
 Renders come in two versions: with BGM, and silent (`--props='{"bgm":false}'`).
 
-## Storyboard
+## Storyboard (v2, beats → 14.52 f each)
 
-| # | Beats | Time | Shot | Key motion (shot card) |
+| # | Beats | Time | Shot | Motion |
 |---|---|---|---|---|
-| 1 | 0–8 | 0.0–3.9 s | Real loading-intro robot boots, charges, bursts | slow push, mono "booting tech-iitb.org" type-on |
-| 2 | 8–18 | 3.9–8.7 s | **WE ARE / LIVE.** | `slam-entrance-moves` B (score-slam): hover → 6f ease-in drop → ring + shake + flash on b8 / b10; neon rings draw on |
-| 3 | 18–30 | 8.7–14.5 s | Real 3D hero in tilted browser window + "Tinker. Innovate. Create." on b20/22/24 | kanada-perspective swing-in, dive into window as hand-off |
-| 4 | 30–38 | 14.5–18.4 s | About card + four stat cells | cells cut from the real card pop on consecutive beats |
-| 5 | 38–54 | 18.4–26.1 s | 8 real club 3D worlds | `picker-carousel-feature-cycle`: snap every 2 beats, outQuint + HOLD 5/14, distance falloff |
-| 6 | 54–66 | 26.1–31.9 s | Our family: 26 real logo tiles | `deck-deal-flyin`: cue_k = 4k − 0.0792k(k−1), 8f flight + 4f overshoot settle, live counters |
-| 7 | 66–78 | 31.9–37.7 s | Events calendar (NEW) over real 3D wave | chips / calendar / ongoing list land on beats |
-| 8 | 78–90 | 37.7–43.6 s | Achievements | `research-card-stack-scroll` grammar, one card per 1.5 beats |
-| 9 | 90–98 | 43.6–47.4 s | Hall of Fame 3D + Inter IIT 13.0 card | `card-flip-reveal`-style Y flip, one sheen |
-| 10 | 98–108 | 47.4–52.3 s | Team page, cursor hover → Gojo peeks (NEW) | real capture, framed close |
-| 11 | 108–114 | 52.3–55.2 s | Portals + work reports | hand-of-cards fan |
-| 12 | 114–124 | 55.2–60 s | Poster lockup: two windows, rings, "tech-iitb.org ↗" | group-photo fly-in, single sheen on pill, ≥1.5 s hold |
+| 1 | 0–8 | 0–3.9 s | Real loading-intro robot boots | slow push, mono type-on |
+| 2 | 8–16 | 3.9–7.7 s | **WE ARE / LIVE.** | score-slam ×2, ring + shake + violet flash, neon rings, slow push |
+| 3 | 16–24 | 7.7–11.6 s | Real 3D hero in tilted window, "Tinker. Innovate. Create." one per beat | kanada swing-in, dive-in hand-off |
+| 4 | 24–48 | 11.6–23.2 s | **11 clubs. 11 worlds.** All 12 real club captures: hard cut every beat, then a half-beat rush, final world holds under the URL | zoom punch + club-colour flash per cut, glow plate, club name + counter |
+| 5 | 48–56 | 23.2–27.1 s | Every club. Every team. **One home.** 27 live logos burst from centre onto a wall | four waves, spring settle, wall pulses b5/b6, rush to camera |
+| 6 | 56–72 | 27.1–34.8 s | **Every event. One calendar.** (NEW) then dive into the ongoing list, "Never miss a thing." | calendar flip-up, chip marquee, camera push |
+| 7 | 72–96 | 34.8–46.5 s | Real 3D from every page, cut every 2 beats; type one word per beat: REAL 3D. / ON EVERY PAGE. / NOTHING TO INSTALL. / JUST OPEN THE LINK. / ALL NEW. / ALL YOURS. | zoom punch, word slams, rings on the last phrase |
+| 8 | 96–112 | 46.5–54.2 s | Inside the hero window → hard pull-back to a tilted wall of 12 live pages. "One site. Everything tech at IIT Bombay." | rows drift opposite ways, whip out |
+| 9 | 112–124 | 54.2–60 s | Poster lockup: WE ARE LIVE., two windows, rings, "tech-iitb.org ↗" | fly-in, single sheen, hold |
 
 ## How the real footage was captured
 
@@ -69,14 +66,17 @@ served from the identical npm packages. Stills are 2× element cutouts via CDP c
 
 - Q3/R4: one screen shake only (LIVE. slam). The "WE ARE" slam has a ring + flash but no shake (one shake source per shot).
 - S1/S4: no SFX (network). BGM only.
+- R4 (≤3 frame-level beat hits) is exceeded on purpose in shots 4 and 7: the user asked for a fast, flashy hype reel.
+  The flashes are 3 frames, tinted, and capped at 35% (clubs) / 20% (3D montage).
 
 ## Rebuild
 
 ```bash
 npm install
 mkdir -p capture/out && cd capture/out
-node ../jobs.cjs hero about events_v ach_v hof_v team_v tech_v gojo club0 club1 club2 club3 club5 club7 club10 club11 > jobs.log
+node ../jobs.cjs hero about events_v ach_v hof_v team_v tech_v club0 club1 club2 club3 club4 club5 club6 club7 club8 club9 club10 club11 > jobs.log
 node ../cap_intro.cjs && node ../stills.cjs && cd ../..
+# logos: public/logos/00–26.png, 320×320, from /api/bodies/?type=0|1 and /api/competition-teams/
 ln -sfn "$PWD/capture/out/frames" public/frames && ln -sfn "$PWD/capture/out/stills" public/stills
 ./gen-exists.sh
 npx remotion bundle src/index.ts --out-dir=build
