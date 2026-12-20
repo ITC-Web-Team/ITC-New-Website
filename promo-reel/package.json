@@ -1,0 +1,22 @@
+{
+  "name": "itc-promo-reel",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts ItcReel out/itc-reel.mp4",
+    "still": "remotion still src/index.ts ItcReel"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/outfit": "^5.3.1",
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}
