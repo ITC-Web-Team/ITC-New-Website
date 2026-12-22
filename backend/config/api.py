@@ -64,7 +64,7 @@ class AchievementViewSet(viewsets.ReadOnlyModelViewSet):
         if body_name:
             queryset = queryset.filter(body__name=body_name)
         
-        return queryset.order_by('-date')
+        return queryset.order_by('-date', '-id')
     
     @action(detail=False, methods=['get'])
     def by_year(self, request):
@@ -77,7 +77,7 @@ class AchievementViewSet(viewsets.ReadOnlyModelViewSet):
             achievements = Achievement.objects.all()
         
         achievements_by_year = defaultdict(list)
-        for achievement in achievements.order_by('-date'):
+        for achievement in achievements.order_by('-date', '-id'):
             year = achievement.date.year if achievement.date else 2026
             achievements_by_year[year].append(AchievementSerializer(achievement).data)
         
