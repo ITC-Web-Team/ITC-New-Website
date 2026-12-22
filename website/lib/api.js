@@ -257,7 +257,7 @@ export function getBodyLink(body) {
  */
 const COMPETITION_TEAMS_FALLBACK = [
   { id: 'quant', name: 'IITB Quant Team', focus: 'Quantitative finance and trading competitions', clubMatch: 'quant', priority: 1 },
-  { id: 'ai-ml', name: 'IITB AI-ML Team', focus: 'AI/ML competitions and hackathons', clubMatch: 'web and coding', priority: 2 },
+  { id: 'ai-ml', name: 'IITB AI-ML Team', focus: 'AI/ML competitions and hackathons', clubMatch: 'web and coding', logo: '/img/competition/team-aiml.png', priority: 2 },
   { id: 'breachers', name: 'IITB Breachers', focus: 'Cybersecurity capture-the-flag (CTF) competitions', clubMatch: 'cyber', priority: 3 },
   { id: 'endeavour', name: 'Team Endeavour', focus: 'National and international Robowars competitions', clubMatch: 'tinkerers', logo: '/img/competition/team-endeavour.png', priority: 4 },
 ];
